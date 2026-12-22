@@ -14,3 +14,6 @@
 .output-stage:fullscreen{width:100vw;height:100vh;max-height:100vh;aspect-ratio:auto;border:0;border-radius:0}
 .output-stage:fullscreen canvas{width:100%;height:100%;object-fit:contain}
 @media(max-width:700px){.output-controls{grid-template-columns:1fr}}
+
+.scanner-frame{cursor:crosshair}.wall-points{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#geometryResults{margin-top:12px}
