@@ -24,6 +24,44 @@ function calculateOptics(){
 $('#calculateOptics').onclick=calculateOptics;
 $('#resetOptics').onclick=()=>{$('#wallDistance').value=200;$('#objectDistance').value=25;$('#screenWidth').value=7;opticalOut.innerHTML='<b>Measurements reset</b><span>Calculate again when ready.</span>'};
 $('#projectAttempt').onclick=()=>{const r=calculateOptics();if(!r)return;alert('Optical design calculated. A physical convex lens, stable mount and bright optical source/display arrangement must be installed before a real wall projection is possible. This phone alone cannot project the video.');};
+
+// Projection output renderer: prepares a fullscreen, correctly framed video signal.
+const outCanvas=$('#projectionCanvas'),outCtx=outCanvas.getContext('2d');
+let outputRunning=false,outputFrame=0;
+function renderProjectionFrame(){
+ if(!outputRunning)return;
+ const ratio=$('#wallRatio').value.split('/').map(Number),rot=Number($('#imageRotation').value),mirror=$('#mirrorOutput').checked;
+ const landscape=ratio[0]>=ratio[1],baseW=1920,baseH=1080;
+ outCanvas.width=landscape?baseW:baseH;outCanvas.height=landscape?baseH:baseW;
+ outCtx.fillStyle='#000';outCtx.fillRect(0,0,outCanvas.width,outCanvas.height);
+ if(video.readyState>=2 && video.videoWidth){
+  const cw=outCanvas.width,ch=outCanvas.height;
+  outCtx.save();outCtx.translate(cw/2,ch/2);outCtx.rotate(rot*Math.PI/180);if(mirror)outCtx.scale(-1,1);
+  const rw=(rot===90||rot===270)?ch:cw,rh=(rot===90||rot===270)?cw:ch;
+  const scale=Math.min(rw/video.videoWidth,rh/video.videoHeight);
+  const dw=video.videoWidth*scale,dh=video.videoHeight*scale;
+  outCtx.drawImage(video,-dw/2,-dh/2,dw,dh);outCtx.restore();
+  $('#outputPlaceholder').hidden=true;
+ }else{$('#outputPlaceholder').hidden=false}
+ outputFrame=requestAnimationFrame(renderProjectionFrame);
+}
+async function startProjectionOutput(){
+ if(!video.src){file.click();$('#outputState').textContent='SELECT VIDEO';return}
+ outputRunning=true;$('#outputState').textContent='OUTPUT READY';
+ $('#outputStage').classList.add('active');
+ if(video.paused)await video.play().catch(()=>{});
+ renderProjectionFrame();
+ const stage=$('#outputStage');
+ try{if(stage.requestFullscreen)await stage.requestFullscreen();else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen()}catch(e){}
+}
+function stopProjectionOutput(){
+ outputRunning=false;cancelAnimationFrame(outputFrame);$('#outputStage').classList.remove('active');$('#outputState').textContent='STANDBY';
+}
+$('#startOutput').onclick=startProjectionOutput;
+$('#stopOutput').onclick=stopProjectionOutput;
+['wallRatio','imageRotation','mirrorOutput'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(outputRunning){cancelAnimationFrame(outputFrame);renderProjectionFrame()}}));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&outputRunning)stopProjectionOutput()});
+window.addEventListener('pagehide',stopProjectionOutput);
 function audioGraph(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();source=ctx.createMediaElementSource(video);filter=ctx.createBiquadFilter();filter.type='lowshelf';filter.frequency.value=180;gain=ctx.createGain();source.connect(filter).connect(gain).connect(ctx.destination)}
 function updateAudio(){if(!video.src)return;try{audioGraph();if(ctx&&ctx.state==='suspended')ctx.resume();if(filter)filter.gain.value=$('#bassMode').checked?7:0;if(gain)gain.gain.value=$('#voiceMode').checked?1.15:1}catch(e){console.warn('Audio enhancement unavailable',e)}}
 $('#bassMode').onchange=updateAudio;$('#voiceMode').onchange=updateAudio;
