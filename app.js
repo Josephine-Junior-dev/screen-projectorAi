@@ -9,6 +9,21 @@ video.addEventListener('pause',()=>$('#playerState').textContent=video.ended?'FI
 $('#playBtn').onclick=()=>{if(!video.src){file.click();return}video.paused?video.play():video.pause()};
 $('#fullBtn').onclick=()=>{if(!video.src)return;const el=wrap;if(el.requestFullscreen)el.requestFullscreen();else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()};
 $('#pipBtn').onclick=async()=>{if(!video.src)return;try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(document.pictureInPictureEnabled)await video.requestPictureInPicture();else alert('Picture-in-picture is not supported by this browser.')}catch(e){alert('Picture-in-picture is unavailable for this video.')}};
+// Optical engineering calculator: thin-lens approximation, distances in millimetres.
+const opticalOut=$('#opticsOutput');
+function calculateOptics(){
+ const v=Number($('#wallDistance').value)*10;
+ const u=Number($('#objectDistance').value);
+ const w=Number($('#screenWidth').value);
+ if(!Number.isFinite(v)||!Number.isFinite(u)||!Number.isFinite(w)||v<=0||u<=0||w<=0){opticalOut.innerHTML='<b>Check your measurements</b><span>All three values must be positive numbers.</span>';return null}
+ const f=(u*v)/(u+v), m=v/u, projected=w*m;
+ const result={focalLengthMm:f,magnification:m,projectedWidthCm:projected,objectDistanceMm:u,imageDistanceMm:v};
+ opticalOut.innerHTML='<b>Estimated optical design</b><span>Required thin-lens focal length: <strong>'+f.toFixed(2)+' mm</strong></span><span>Image magnification: <strong>'+m.toFixed(1)+'×</strong></span><span>Approximate projected image width: <strong>'+projected.toFixed(1)+' cm</strong></span><span>Lens-to-screen spacing: '+u.toFixed(1)+' mm · Lens-to-wall distance: '+v.toFixed(0)+' mm</span><span class="note">Ideal thin-lens calculation only. Real lens aberrations, focus tolerance, lens aperture, brightness, heat, alignment and inverted image orientation must be tested physically.</span>';
+ return result;
+}
+$('#calculateOptics').onclick=calculateOptics;
+$('#resetOptics').onclick=()=>{$('#wallDistance').value=200;$('#objectDistance').value=25;$('#screenWidth').value=7;opticalOut.innerHTML='<b>Measurements reset</b><span>Calculate again when ready.</span>'};
+$('#projectAttempt').onclick=()=>{const r=calculateOptics();if(!r)return;alert('Optical design calculated. A physical convex lens, stable mount and bright optical source/display arrangement must be installed before a real wall projection is possible. This phone alone cannot project the video.');};
 function audioGraph(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();source=ctx.createMediaElementSource(video);filter=ctx.createBiquadFilter();filter.type='lowshelf';filter.frequency.value=180;gain=ctx.createGain();source.connect(filter).connect(gain).connect(ctx.destination)}
 function updateAudio(){if(!video.src)return;try{audioGraph();if(ctx&&ctx.state==='suspended')ctx.resume();if(filter)filter.gain.value=$('#bassMode').checked?7:0;if(gain)gain.gain.value=$('#voiceMode').checked?1.15:1}catch(e){console.warn('Audio enhancement unavailable',e)}}
 $('#bassMode').onchange=updateAudio;$('#voiceMode').onchange=updateAudio;
