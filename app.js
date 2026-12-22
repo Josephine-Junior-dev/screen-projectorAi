@@ -45,7 +45,7 @@ function paintTriangle(ctx,src,sp,dp){
 function paintWallQuad(ctx,w,h){
  let pts=wallCorners;
  if(pts.length!==4){try{pts=JSON.parse(localStorage.getItem('spai_wall_profile')||'{}').corners||[]}catch(e){pts=[]}}
- if(pts.length!==4){$('#warpStatus').innerHTML='<b>Wall not calibrated</b><span>Mark and save four corners in AI Wall Scanner first.</span>';return false}
+ const invalid=validateWallQuad(pts);if(invalid){$('#warpStatus').innerHTML='<b>Saved wall shape is invalid</b><span>'+invalid+'</span>';return false}
  const [tl,tr,br,bl]=pts.map(p=>({x:p.x*w,y:p.y*h}));
  const a={x:0,y:0},b={x:640,y:0},c={x:640,y:360},d={x:0,y:360};
  paintTriangle(ctx,frameCanvas,[a,b,c],[tl,tr,br]);paintTriangle(ctx,frameCanvas,[a,c,d],[tl,br,bl]);
@@ -111,8 +111,20 @@ function drawWallCorners(){
  wallCorners.forEach((p,i)=>{const x=p.x*box.width,y=p.y*box.height;cornerCtx.beginPath();cornerCtx.arc(x,y,7,0,Math.PI*2);cornerCtx.fill();cornerCtx.fillStyle='#07111c';cornerCtx.font='bold 10px sans-serif';cornerCtx.fillText(String(i+1),x-3,y+3);cornerCtx.fillStyle='#51e0d0'});
 }
 function polygonArea(points){let a=0;for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];a+=p.x*q.y-q.x*p.y}return Math.abs(a/2)}
+function validateWallQuad(points){
+ if(!Array.isArray(points)||points.length!==4)return 'Mark all four corners.';
+ const edges=points.map((p,i)=>Math.hypot(points[(i+1)%4].x-p.x,points[(i+1)%4].y-p.y));
+ if(edges.some(v=>v<.04))return 'Two corners are too close. Mark each wall corner clearly.';
+ const area=polygonArea(points);
+ if(area<.02)return 'The selected wall area is too small. Move closer or mark a larger wall area.';
+ const turns=points.map((p,i)=>{const q=points[(i+1)%4],r=points[(i+2)%4];return (q.x-p.x)*(r.y-q.y)-(q.y-p.y)*(r.x-q.x)});
+ if(turns.some(v=>Math.abs(v)<.0005)||!(turns.every(v=>v>0)||turns.every(v=>v<0)))return 'Corners cross or form an uneven shape. Tap top-left, top-right, bottom-right, then bottom-left.';
+ return '';
+}
 function finishWallCalibration(){
  if(wallCorners.length!==4)return;
+ const problem=validateWallQuad(wallCorners);
+ if(problem){$('#geometryResults').innerHTML='<b>Calibration needs correction</b><span>'+problem+'</span><span>Tap “Re-mark corners” and select the four wall corners in order.</span>';cornerMode=false;$('#markCorners').textContent='Re-mark corners';return}
  const [tl,tr,br,bl]=wallCorners;
  const top=Math.hypot(tr.x-tl.x,tr.y-tl.y),bottom=Math.hypot(br.x-bl.x,br.y-bl.y);
  const left=Math.hypot(bl.x-tl.x,bl.y-tl.y),right=Math.hypot(br.x-tr.x,br.y-tr.y);
