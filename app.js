@@ -98,6 +98,7 @@ $('#connectHelp').onclick=$('#castHelp').onclick=()=>document.querySelector('.ho
 const descriptions={Cinema:'Cinema mode: dim the room, use the largest supported display, and choose balanced sound with clear dialogue.',Football:'Football mode: choose a bright picture profile on your TV/projector and connect external speakers for fuller crowd sound.',Concert:'Concert mode: connect quality external speakers, keep volume within safe limits and enjoy the performance.',Family:'Family mode: use comfortable brightness, clear dialogue and a moderate listening level.'};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#assistantText').textContent=descriptions[b.dataset.mode]});
 const camera=$('#wallCamera'),start=$('#startScan'),analyse=$('#analyseWall'),stop=$('#stopScan');
+const autoDetect=$('#autoDetectWall');let cvLoadPromise=null;
 const cornerCanvas=$('#wallPoints'),cornerCtx=cornerCanvas.getContext('2d');
 function drawWallCorners(){
  const box=$('#scannerFrame').getBoundingClientRect(),dpr=window.devicePixelRatio||1;
@@ -147,10 +148,58 @@ $('#scannerFrame').addEventListener('click',e=>{
 });
 
 start.onclick=async()=>{if(!navigator.mediaDevices?.getUserMedia){$('#scanResults').innerHTML='<b>Camera unavailable</b><span>Open this site in a modern browser over HTTPS and allow camera access.</span>';return}
-try{wallStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});camera.srcObject=wallStream;await camera.play();$('#scannerFrame').classList.add('scanning');$('#scannerPlaceholder').hidden=true;$('#scanState').textContent='SCANNING';start.disabled=true;analyse.disabled=false;stop.disabled=false;$('#markCorners').disabled=false;$('#clearCorners').disabled=false;$('#scanResults').innerHTML='<b>Camera is ready</b><span>Frame a clear section of wall, avoid pointing directly at a light, then analyse.</span>'}
+try{wallStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});camera.srcObject=wallStream;await camera.play();$('#scannerFrame').classList.add('scanning');$('#scannerPlaceholder').hidden=true;$('#scanState').textContent='SCANNING';start.disabled=true;analyse.disabled=false;stop.disabled=false;$('#markCorners').disabled=false;$('#clearCorners').disabled=false;autoDetect.disabled=false;$('#scanResults').innerHTML='<b>Camera is ready</b><span>Frame a clear section of wall, avoid pointing directly at a light, then analyse.</span>'}
 catch(err){$('#scanResults').innerHTML='<b>Could not open camera</b><span>'+((err&&err.name==='NotAllowedError')?'Camera permission was denied. Allow camera access in your browser settings.':'Camera access failed. Check that another app is not using the camera.')+'</span>'}};
 analyse.onclick=()=>{if(!camera.videoWidth)return;const c=document.createElement('canvas');c.width=64;c.height=36;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(camera,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let total=0;for(let i=0;i<d.length;i+=4)total+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];const avg=total/(d.length/4);let label,advice;if(avg<65){label='Low light';advice='The camera sees a dim scene. Reduce room lighting if you are preparing a projection setup.'}else if(avg<145){label='Moderate light';advice='Some ambient light is present. Darkening the room may improve contrast on a real projector.'}else{label='Bright scene';advice='The camera sees a bright scene. Check for windows or lamps washing out the wall.'}$('#scanResults').innerHTML='<b>'+label+' · '+Math.round(avg)+'/255 estimated brightness</b><span>'+advice+'</span><span class="note">This is an approximate camera-frame brightness reading, not a calibrated light measurement or wall-size measurement.</span>';$('#scanState').textContent='ANALYSIS READY'};
-function stopCamera(){if(wallStream){wallStream.getTracks().forEach(t=>t.stop());wallStream=null}camera.srcObject=null;$('#scannerFrame').classList.remove('scanning');$('#scannerPlaceholder').hidden=false;$('#scanState').textContent='CAMERA OFF';cornerMode=false;start.disabled=false;analyse.disabled=true;stop.disabled=true}
+
+async function loadOpenCV(){
+ if(window.cv&&window.cv.Mat)return window.cv;
+ if(cvLoadPromise)return cvLoadPromise;
+ cvLoadPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.async=true;script.src='https://docs.opencv.org/4.x/opencv.js';
+  const timer=setTimeout(()=>reject(new Error('Vision engine timed out. Use manual corner marking.')),25000);
+  script.onload=()=>{const c=window.cv;if(c&&c.Mat){clearTimeout(timer);resolve(c)}else{c.onRuntimeInitialized=()=>{clearTimeout(timer);resolve(c)}}};
+  script.onerror=()=>{clearTimeout(timer);reject(new Error('Vision engine could not load. Use manual corner marking.'))};
+  document.head.appendChild(script);
+ });
+ return cvLoadPromise;
+}
+autoDetect.onclick=async()=>{
+ if(!wallStream||!camera.videoWidth){$('#autoDetectStatus').innerHTML='<b>Start the camera first</b><span>Open the wall scanner, then try again.</span>';return}
+ autoDetect.disabled=true;$('#autoDetectStatus').innerHTML='<b>Analysing wall edges…</b><span>Processing stays in this browser; camera frames are not uploaded.</span>';
+ let mats=[];
+ try{
+  const cv=await loadOpenCV(),w=480,h=270,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  canvas.getContext('2d').drawImage(camera,0,0,w,h);
+  const src=cv.imread(canvas),gray=new cv.Mat(),edges=new cv.Mat(),kernel=cv.Mat.ones(3,3,cv.CV_8U),contours=new cv.MatVector(),hierarchy=new cv.Mat();
+  mats=[src,gray,edges,kernel,contours,hierarchy];
+  cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,gray,new cv.Size(5,5),0);cv.Canny(gray,edges,45,120);cv.dilate(edges,edges,kernel);
+  cv.findContours(edges,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+  let best=null,bestArea=0;
+  for(let i=0;i<contours.size();i++){
+   const contour=contours.get(i),approx=new cv.Mat(),per=cv.arcLength(contour,true);
+   cv.approxPolyDP(contour,approx,.025*per,true);
+   if(approx.rows===4&&cv.isContourConvex(approx)){
+    const area=Math.abs(cv.contourArea(approx));
+    if(area>bestArea&&area>w*h*.035){
+     const pts=[];for(let k=0;k<4;k++)pts.push({x:approx.intAt(k,0)/w,y:approx.intAt(k,1)/h});
+     const cx=pts.reduce((a,p)=>a+p.x,0)/4,cy=pts.reduce((a,p)=>a+p.y,0)/4;
+     pts.sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
+     let first=0;for(let k=1;k<4;k++)if(pts[k].x+pts[k].y<pts[first].x+pts[first].y)first=k;
+     let ordered=pts.slice(first).concat(pts.slice(0,first));
+     if(ordered[1].x<ordered[3].x){const t=ordered[1];ordered[1]=ordered[3];ordered[3]=t}
+     if(!validateWallQuad(ordered)){best=ordered;bestArea=area}
+    }
+   }
+   approx.delete();contour.delete();
+  }
+  if(best){wallCorners=best;drawWallCorners();finishWallCalibration();$('#autoDetectStatus').innerHTML='<b>Wall outline suggested</b><span>Check the markers. Frames, windows, reflections and shadows can cause false detections. Re-mark manually if needed.</span>'}
+  else $('#autoDetectStatus').innerHTML='<b>No reliable wall outline found</b><span>Include the full wall, improve lighting and reduce visual clutter, or mark the four corners manually.</span>';
+ }catch(err){$('#autoDetectStatus').innerHTML='<b>Automatic detection unavailable</b><span>'+String(err.message||err)+'</span>'}
+ finally{mats.forEach(m=>{if(m&&m.delete)m.delete()});autoDetect.disabled=false}
+};
+
+function stopCamera(){if(wallStream){wallStream.getTracks().forEach(t=>t.stop());wallStream=null}camera.srcObject=null;$('#scannerFrame').classList.remove('scanning');$('#scannerPlaceholder').hidden=false;$('#scanState').textContent='CAMERA OFF';cornerMode=false;start.disabled=false;analyse.disabled=true;stop.disabled=true;autoDetect.disabled=true}
 stop.onclick=stopCamera;window.addEventListener('pagehide',stopCamera);
 window.addEventListener('resize',drawWallCorners);
 try{const saved=JSON.parse(localStorage.getItem('spai_wall_profile')||'null');if(saved&&saved.corners){wallCorners=saved.corners;$('#geometryResults').innerHTML='<b>Saved wall frame available</b><span>Previously captured corner profile is stored locally. Start camera to view it again.</span>'}}catch(e){}
