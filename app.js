@@ -31,8 +31,10 @@ let outputRunning=false,outputFrame=0;
 function renderProjectionFrame(){
  if(!outputRunning)return;
  const ratio=$('#wallRatio').value.split('/').map(Number),rot=Number($('#imageRotation').value),mirror=$('#mirrorOutput').checked;
- const landscape=ratio[0]>=ratio[1],baseW=1920,baseH=1080;
- outCanvas.width=landscape?baseW:baseH;outCanvas.height=landscape?baseH:baseW;
+ const landscape=ratio[0]>=ratio[1],baseW=1920,baseH=Math.round(1920*ratio[1]/ratio[0]);
+ const targetW=landscape?baseW:Math.round(1080*ratio[0]/ratio[1]),targetH=landscape?baseH:1080;
+ if(outCanvas.width!==targetW||outCanvas.height!==targetH){outCanvas.width=targetW;outCanvas.height=targetH}
+ $('#outputStage').style.aspectRatio=ratio[0]+'/'+ratio[1];
  outCtx.fillStyle='#000';outCtx.fillRect(0,0,outCanvas.width,outCanvas.height);
  if(video.readyState>=2 && video.videoWidth){
   const cw=outCanvas.width,ch=outCanvas.height;
