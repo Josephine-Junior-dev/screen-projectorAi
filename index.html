@@ -41,10 +41,23 @@
 <div class="scanner-actions"><button class="primary" id="calculateOptics">Calculate lens design</button><button class="secondary" id="resetOptics">Reset</button></div>
 <div class="optics-output" id="opticsOutput" aria-live="polite"><b>Waiting for measurements</b><span>Enter the intended lens placement and wall distance to calculate the approximate focal length and image size.</span></div>
 <div class="optics-checklist"><b>Hardware still required</b><span>1. Convex projection lens with the calculated focal length.</span><span>2. Rigid mount to hold lens and phone screen at the calculated spacing.</span><span>3. Brightness/thermal testing and image-orientation correction.</span></div>
-<button class="project-button" id="projectAttempt">▶ PROJECT ON WALL</button>
+<button class="project-button" id="projectAttempt">▶ PREPARE PROJECTION</button>
+<div class="projection-console">
+  <div class="section-head"><div><span class="eyebrow">LIVE OUTPUT ENGINE · PHASE 3</span><h2>Wall Image Output</h2></div><span class="pill" id="outputState">STANDBY</span></div>
+  <p>Prepare a clean, fullscreen video image with wall-shaped framing, rotation and mirror controls. This is the software output stage for a compatible optical display—not a claim that the phone itself emits a projected image.</p>
+  <div class="output-controls">
+    <label>Wall shape<select id="wallRatio"><option value="16/9">Wide · 16:9</option><option value="4/3">Classic · 4:3</option><option value="1/1">Square · 1:1</option><option value="21/9">Ultra-wide · 21:9</option></select></label>
+    <label>Image rotation<select id="imageRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+    <label class="check-control"><input type="checkbox" id="mirrorOutput"> Mirror image</label>
+  </div>
+  <div class="output-stage" id="outputStage"><canvas id="projectionCanvas" width="1920" height="1080"></canvas><div id="outputPlaceholder">Choose a video, then prepare the projection output.</div></div>
+  <div class="scanner-actions"><button class="primary" id="startOutput">Start fullscreen output</button><button class="secondary" id="stopOutput">Stop output</button></div>
+  <p class="note">On this Galaxy A06, fullscreen output remains on the phone display. A physical wall image still requires a compatible projection light engine and lens. The output engine prepares the image signal; it cannot create missing optical hardware.</p>
+</div>
 <p class="note">The PROJECT button currently validates the optical setup only. The Galaxy A06 has no built-in projection light engine; this software cannot make a wall image appear until a physical optical assembly is attached and tested.</p>
 </section>
-\n<section class="grid">
+
+<section class="grid">
 <article class="panel"><div class="panel-icon">📡</div><div class="section-head"><div><span class="eyebrow">BIG SCREEN</span><h2>Connect a display</h2></div></div><p>Use Android screen casting, a compatible TV receiver, or connect a projector by HDMI/USB-C where supported.</p><button class="wide secondary" id="castHelp">How to connect <span>→</span></button><p class="note" id="castStatus">This browser cannot guarantee discovery of every TV or projector.</p></article>
 <article class="panel"><div class="panel-icon">🔊</div><div class="section-head"><div><span class="eyebrow">AUDIO STUDIO</span><h2>Sound controls</h2></div></div><label class="control-label" for="volume">Player volume <output id="volumeOut">100%</output></label><input id="volume" type="range" min="0" max="100" value="100"><label class="toggle"><span><b>Dialogue clarity</b><small>Boosts the speech range for local video playback.</small></span><input id="voiceMode" type="checkbox"></label><label class="toggle"><span><b>Bass boost</b><small>Enhances low frequencies when supported.</small></span><input id="bassMode" type="checkbox"></label><p class="note">Audio effects apply to videos played inside this app. They cannot raise a device or speaker beyond its hardware volume limit.</p></article>
 </section>
