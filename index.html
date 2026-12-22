@@ -48,11 +48,11 @@
   <div class="output-controls">
     <label>Wall shape<select id="wallRatio"><option value="16/9">Wide · 16:9</option><option value="4/3">Classic · 4:3</option><option value="1/1">Square · 1:1</option><option value="21/9">Ultra-wide · 21:9</option></select></label>
     <label>Image rotation<select id="imageRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
-    <label class="check-control"><input type="checkbox" id="mirrorOutput"> Mirror image</label>
+    <label class="check-control"><input type="checkbox" id="mirrorOutput"> Mirror image</label><label class="check-control"><input type="checkbox" id="useWallQuad"> Apply saved wall shape</label>
   </div>
   <div class="output-stage" id="outputStage"><canvas id="projectionCanvas" width="1920" height="1080"></canvas><div id="outputPlaceholder">Choose a video, then prepare the projection output.</div></div>
   <div class="scanner-actions"><button class="primary" id="startOutput">Start fullscreen output</button><button class="secondary" id="stopOutput">Stop output</button></div>
-  <p class="note">On this Galaxy A06, fullscreen output remains on the phone display. A physical wall image still requires a compatible projection light engine and lens. The output engine prepares the image signal; it cannot create missing optical hardware.</p>
+  <div class="scan-results" id="warpStatus"><b>Perspective mapping inactive</b><span>Mark four wall corners, then enable Apply saved wall shape.</span></div><p class="note">This is a geometric preview, not calibrated projector keystone correction. On this Galaxy A06, fullscreen output remains on the phone display. A physical wall image still requires a compatible projection light engine and lens. The output engine prepares the image signal; it cannot create missing optical hardware.</p>
 </div>
 <p class="note">The PROJECT button currently validates the optical setup only. The Galaxy A06 has no built-in projection light engine; this software cannot make a wall image appear until a physical optical assembly is attached and tested.</p>
 </section>
