@@ -29,7 +29,22 @@
 <div class="scan-results" id="scanResults" aria-live="polite"><b>Waiting for camera</b><span>Allow camera access when your browser asks.</span></div>
 <p class="note">Camera access requires HTTPS and your permission. Lighting estimates depend on the camera and exposure. This browser tool cannot measure wall dimensions precisely, create optical projection, or make your phone cast video onto the wall.</p>
 </section>
-<section class="grid">
+
+<section class="panel optical-lab" id="opticalLab">
+<div class="section-head"><div><span class="eyebrow">ENGINEERING PROTOTYPE · PHASE 2</span><h2>Optical Projection Lab</h2></div><span class="pill">LENS CALCULATOR</span></div>
+<p>Calculate a first-pass convex-lens arrangement using the phone display as the image source. These are optical design estimates—not a claim that the phone can project without a real lens and sufficiently bright light source.</p>
+<div class="optical-grid">
+<label>Wall distance from lens (cm)<input id="wallDistance" type="number" min="20" max="1000" value="200"></label>
+<label>Phone screen to lens distance (mm)<input id="objectDistance" type="number" min="5" max="500" step="1" value="25"></label>
+<label>Active screen image width (cm)<input id="screenWidth" type="number" min="1" max="30" step="0.1" value="7"></label>
+</div>
+<div class="scanner-actions"><button class="primary" id="calculateOptics">Calculate lens design</button><button class="secondary" id="resetOptics">Reset</button></div>
+<div class="optics-output" id="opticsOutput" aria-live="polite"><b>Waiting for measurements</b><span>Enter the intended lens placement and wall distance to calculate the approximate focal length and image size.</span></div>
+<div class="optics-checklist"><b>Hardware still required</b><span>1. Convex projection lens with the calculated focal length.</span><span>2. Rigid mount to hold lens and phone screen at the calculated spacing.</span><span>3. Brightness/thermal testing and image-orientation correction.</span></div>
+<button class="project-button" id="projectAttempt">▶ PROJECT ON WALL</button>
+<p class="note">The PROJECT button currently validates the optical setup only. The Galaxy A06 has no built-in projection light engine; this software cannot make a wall image appear until a physical optical assembly is attached and tested.</p>
+</section>
+\n<section class="grid">
 <article class="panel"><div class="panel-icon">📡</div><div class="section-head"><div><span class="eyebrow">BIG SCREEN</span><h2>Connect a display</h2></div></div><p>Use Android screen casting, a compatible TV receiver, or connect a projector by HDMI/USB-C where supported.</p><button class="wide secondary" id="castHelp">How to connect <span>→</span></button><p class="note" id="castStatus">This browser cannot guarantee discovery of every TV or projector.</p></article>
 <article class="panel"><div class="panel-icon">🔊</div><div class="section-head"><div><span class="eyebrow">AUDIO STUDIO</span><h2>Sound controls</h2></div></div><label class="control-label" for="volume">Player volume <output id="volumeOut">100%</output></label><input id="volume" type="range" min="0" max="100" value="100"><label class="toggle"><span><b>Dialogue clarity</b><small>Boosts the speech range for local video playback.</small></span><input id="voiceMode" type="checkbox"></label><label class="toggle"><span><b>Bass boost</b><small>Enhances low frequencies when supported.</small></span><input id="bassMode" type="checkbox"></label><p class="note">Audio effects apply to videos played inside this app. They cannot raise a device or speaker beyond its hardware volume limit.</p></article>
 </section>
