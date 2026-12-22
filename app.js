@@ -1,7 +1,8 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s);
 const video=$('#video'),wrap=$('#videoWrap'),file=$('#videoFile');
-let url=null,ctx=null,source=null,filter=null,gain=null,wallStream=null;\nlet cornerMode=false,wallCorners=[];
+let url=null,ctx=null,source=null,filter=null,gain=null,wallStream=null;
+let cornerMode=false,wallCorners=[];
 $('#pickVideo').addEventListener('click',()=>file.click());
 file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;video.load();wrap.classList.add('loaded');$('#playerState').textContent='READY TO PLAY';video.play().catch(()=>{});});
 video.addEventListener('play',()=>$('#playerState').textContent='PLAYING');
@@ -114,5 +115,7 @@ catch(err){$('#scanResults').innerHTML='<b>Could not open camera</b><span>'+((er
 analyse.onclick=()=>{if(!camera.videoWidth)return;const c=document.createElement('canvas');c.width=64;c.height=36;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(camera,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let total=0;for(let i=0;i<d.length;i+=4)total+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];const avg=total/(d.length/4);let label,advice;if(avg<65){label='Low light';advice='The camera sees a dim scene. Reduce room lighting if you are preparing a projection setup.'}else if(avg<145){label='Moderate light';advice='Some ambient light is present. Darkening the room may improve contrast on a real projector.'}else{label='Bright scene';advice='The camera sees a bright scene. Check for windows or lamps washing out the wall.'}$('#scanResults').innerHTML='<b>'+label+' · '+Math.round(avg)+'/255 estimated brightness</b><span>'+advice+'</span><span class="note">This is an approximate camera-frame brightness reading, not a calibrated light measurement or wall-size measurement.</span>';$('#scanState').textContent='ANALYSIS READY'};
 function stopCamera(){if(wallStream){wallStream.getTracks().forEach(t=>t.stop());wallStream=null}camera.srcObject=null;$('#scannerFrame').classList.remove('scanning');$('#scannerPlaceholder').hidden=false;$('#scanState').textContent='CAMERA OFF';cornerMode=false;start.disabled=false;analyse.disabled=true;stop.disabled=true}
 stop.onclick=stopCamera;window.addEventListener('pagehide',stopCamera);
-window.addEventListener('resize',drawWallCorners);\ntry{const saved=JSON.parse(localStorage.getItem('spai_wall_profile')||'null');if(saved&&saved.corners){wallCorners=saved.corners;$('#geometryResults').innerHTML='<b>Saved wall frame available</b><span>Previously captured corner profile is stored locally. Start camera to view it again.</span>'}}catch(e){}\nif('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+window.addEventListener('resize',drawWallCorners);
+try{const saved=JSON.parse(localStorage.getItem('spai_wall_profile')||'null');if(saved&&saved.corners){wallCorners=saved.corners;$('#geometryResults').innerHTML='<b>Saved wall frame available</b><span>Previously captured corner profile is stored locally. Start camera to view it again.</span>'}}catch(e){}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
