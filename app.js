@@ -29,6 +29,28 @@ $('#projectAttempt').onclick=()=>{const r=calculateOptics();if(!r)return;alert('
 // Projection output renderer: prepares a fullscreen, correctly framed video signal.
 const outCanvas=$('#projectionCanvas'),outCtx=outCanvas.getContext('2d');
 let outputRunning=false,outputFrame=0;
+const frameCanvas=document.createElement('canvas');frameCanvas.width=640;frameCanvas.height=360;
+const frameCtx=frameCanvas.getContext('2d');
+function affineMap(src,dst){
+ const [p0,p1,p2]=src,[q0,q1,q2]=dst;
+ const den=p0.x*(p1.y-p2.y)+p1.x*(p2.y-p0.y)+p2.x*(p0.y-p1.y);
+ if(Math.abs(den)<1e-8)return null;
+ const calc=(v0,v1,v2)=>[(v0*(p1.y-p2.y)+v1*(p2.y-p0.y)+v2*(p0.y-p1.y))/den,(v0*(p2.x-p1.x)+v1*(p0.x-p2.x)+v2*(p1.x-p0.x))/den,(v0*(p1.x*p2.y-p2.x*p1.y)+v1*(p2.x*p0.y-p0.x*p2.y)+v2*(p0.x*p1.y-p1.x*p0.y))/den];
+ const X=calc(q0.x,q1.x,q2.x),Y=calc(q0.y,q1.y,q2.y);return [X[0],Y[0],X[1],Y[1],X[2],Y[2]];
+}
+function paintTriangle(ctx,src,sp,dp){
+ const m=affineMap(sp,dp);if(!m)return;
+ ctx.save();ctx.beginPath();ctx.moveTo(dp[0].x,dp[0].y);ctx.lineTo(dp[1].x,dp[1].y);ctx.lineTo(dp[2].x,dp[2].y);ctx.closePath();ctx.clip();ctx.setTransform(...m);ctx.drawImage(src,0,0);ctx.restore();
+}
+function paintWallQuad(ctx,w,h){
+ let pts=wallCorners;
+ if(pts.length!==4){try{pts=JSON.parse(localStorage.getItem('spai_wall_profile')||'{}').corners||[]}catch(e){pts=[]}}
+ if(pts.length!==4){$('#warpStatus').innerHTML='<b>Wall not calibrated</b><span>Mark and save four corners in AI Wall Scanner first.</span>';return false}
+ const [tl,tr,br,bl]=pts.map(p=>({x:p.x*w,y:p.y*h}));
+ const a={x:0,y:0},b={x:640,y:0},c={x:640,y:360},d={x:0,y:360};
+ paintTriangle(ctx,frameCanvas,[a,b,c],[tl,tr,br]);paintTriangle(ctx,frameCanvas,[a,c,d],[tl,br,bl]);
+ $('#warpStatus').innerHTML='<b>Four-corner mapping preview active</b><span>Video is mapped into the saved wall outline. This is a visual geometry preview, not calibrated projector correction.</span>';return true;
+}
 function renderProjectionFrame(){
  if(!outputRunning)return;
  const ratio=$('#wallRatio').value.split('/').map(Number),rot=Number($('#imageRotation').value),mirror=$('#mirrorOutput').checked;
@@ -39,11 +61,14 @@ function renderProjectionFrame(){
  outCtx.fillStyle='#000';outCtx.fillRect(0,0,outCanvas.width,outCanvas.height);
  if(video.readyState>=2 && video.videoWidth){
   const cw=outCanvas.width,ch=outCanvas.height;
-  outCtx.save();outCtx.translate(cw/2,ch/2);outCtx.rotate(rot*Math.PI/180);if(mirror)outCtx.scale(-1,1);
-  const rw=(rot===90||rot===270)?ch:cw,rh=(rot===90||rot===270)?cw:ch;
+  frameCtx.fillStyle='#000';frameCtx.fillRect(0,0,640,360);
+  frameCtx.save();frameCtx.translate(320,180);frameCtx.rotate(rot*Math.PI/180);if(mirror)frameCtx.scale(-1,1);
+  const rw=(rot===90||rot===270)?360:640,rh=(rot===90||rot===270)?640:360;
   const scale=Math.min(rw/video.videoWidth,rh/video.videoHeight);
   const dw=video.videoWidth*scale,dh=video.videoHeight*scale;
-  outCtx.drawImage(video,-dw/2,-dh/2,dw,dh);outCtx.restore();
+  frameCtx.drawImage(video,-dw/2,-dh/2,dw,dh);frameCtx.restore();
+  let warped=false;if($('#useWallQuad').checked)warped=paintWallQuad(outCtx,cw,ch);
+  if(!warped){outCtx.drawImage(frameCanvas,0,0,cw,ch);if(!$('#useWallQuad').checked)$('#warpStatus').innerHTML='<b>Standard output</b><span>Enable Apply saved wall shape to preview the four-corner mapping.</span>'}
   $('#outputPlaceholder').hidden=true;
  }else{$('#outputPlaceholder').hidden=false}
  outputFrame=requestAnimationFrame(renderProjectionFrame);
@@ -62,7 +87,7 @@ function stopProjectionOutput(){
 }
 $('#startOutput').onclick=startProjectionOutput;
 $('#stopOutput').onclick=stopProjectionOutput;
-['wallRatio','imageRotation','mirrorOutput'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(outputRunning){cancelAnimationFrame(outputFrame);renderProjectionFrame()}}));
+['wallRatio','imageRotation','mirrorOutput','useWallQuad'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(outputRunning){cancelAnimationFrame(outputFrame);renderProjectionFrame()}}));
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&outputRunning)stopProjectionOutput()});
 window.addEventListener('pagehide',stopProjectionOutput);
 function audioGraph(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();source=ctx.createMediaElementSource(video);filter=ctx.createBiquadFilter();filter.type='lowshelf';filter.frequency.value=180;gain=ctx.createGain();source.connect(filter).connect(gain).connect(ctx.destination)}
