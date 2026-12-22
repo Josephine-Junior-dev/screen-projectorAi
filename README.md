@@ -1,28 +1,28 @@
 # Screen Projector AI
 
-An Android-first installable web app foundation for a personal cinema experience.
+An Android-first cinema experience prototype with a camera-based wall assessment tool.
 
-## Current working features
-- Select and play a video file stored on the device.
-- Full-screen playback and picture-in-picture where the browser supports it.
-- Player volume control.
-- Optional bass and dialogue processing through the Web Audio API (browser/device support varies).
+## Working in the current web app
+- Select and play a video stored on the device.
+- Full-screen playback and picture-in-picture where supported.
+- Player volume control and optional Web Audio bass/dialogue processing (browser support varies).
 - Cinema, Football, Concert and Family viewing guidance.
-- Responsive installable PWA shell with basic offline caching.
+- **Wall Scanner prototype:** asks permission to use the rear camera, shows a live camera view and estimates average frame brightness to give basic room-lighting guidance.
+- Installable PWA shell and basic offline caching.
 
-## Important hardware limits
-A normal phone screen cannot be turned into a wall projector by software. Projection requires a projector or compatible external display. This app does not claim to discover or cast to every TV. On Android, users can use the device's built-in Cast/Smart View feature, a compatible receiver, or a wired video output where the phone supports it.
+## Important distinction: wall scanning is not wall projection
+The Wall Scanner only analyses the camera image. It does not measure wall dimensions or distance, and it does not project video onto the wall. A normal smartphone display, camera or LED flash cannot be turned into a focused movie projector by JavaScript or Android code alone. A real wall image requires an optical projection light source and image-forming optics (built-in or external).
 
-The app cannot increase the physical maximum volume of a phone or speaker. Its audio processing applies only to media played in this app. Protected streaming apps may block mirroring; use their official TV apps or supported casting methods.
+## Android-native roadmap
+The next native Android phase should use Kotlin, CameraX, ARCore (including Depth API only on supported devices), AndroidX Media3, and Google Cast SDK where appropriate. ARCore can support surface understanding and placement guidance; it does not create optical projection. Gemini can provide an AI assistant after a secure backend is configured; never put a Gemini API key in browser code.
+
+## Device and privacy notes
+- Camera scanning requires HTTPS, a supported browser, and user permission.
+- Camera frames are analysed locally in the browser; this prototype does not upload camera footage.
+- Brightness is an approximate camera-frame reading affected by auto-exposure and device differences.
+- Casting works only with compatible receivers; Android system Smart View/Cast is still the practical whole-screen route.
+- Protected streaming apps may block mirroring. Use their official TV apps or supported casting.
+- Audio processing affects only videos played in this app and cannot exceed hardware volume limits.
 
 ## Run
-Open the site over HTTPS, or deploy this repository with GitHub Pages. On Android Chrome, use the browser menu and choose **Install app** / **Add to Home screen**.
-
-## Next engineering milestones
-1. Add a native Android companion for reliable Android MediaRouter / Cast integration.
-2. Add a receiver application for a second phone or supported TV.
-3. Add real device-to-device signalling and pairing.
-4. Add measured screen calibration using camera guidance and device-specific correction support.
-5. Add opt-in AI features only where a real model/service is connected.
-
-No AI model or universal casting backend is included in this first foundation; the viewing modes currently provide practical setup guidance rather than pretending to be an AI service.
+Open the site over HTTPS. On Android Chrome, use the browser menu and choose Install app / Add to Home screen.
