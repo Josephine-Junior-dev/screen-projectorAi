@@ -66,6 +66,18 @@
 <div class="actions"><button class="primary" id="hcCheck">Run hardware compatibility check</button><button class="secondary" id="hcUse">Use calibration values in reconstruction</button></div>
 <div class="result" id="hcReport" aria-live="polite">No hardware has been verified yet. The default values are placeholders, not measured Samsung specifications.</div>
 <p class="note">Pixel pitch, fill factor and phase levels must come from the modulator manufacturer’s datasheet or direct measurement. A phone’s screen resolution does not reveal its optical pixel pitch or phase capability.</p></section>
+<section class="card" id="architecture"><div class="head"><h2>06 · Lensless architecture decision lab</h2><span class="tag">STAGE 21</span></div>
+<p>Choose the physical route you want to investigate. This decision tool separates what software can calculate from what hardware must physically do.</p>
+<div class="grid">
+<label class="field">Available display hardware<select id="arDevice"><option value="phone">Samsung / ordinary phone LCD or OLED only</option><option value="phase">Phase-capable spatial light modulator (SLM)</option><option value="amplitude">Amplitude-only modulator / LCD panel</option><option value="unknown">Not sure yet</option></select></label>
+<label class="field">Preferred architecture<select id="arRoute"><option value="auto">Let the engineering checker recommend</option><option value="holo">Lensless phase holography</option><option value="sieve">LCD + photon sieve / diffractive plate</option><option value="lightfield">Light-field / multi-view display</option><option value="scan">Scanning or time-multiplexed display</option><option value="lens">Conventional projection lens (comparison only)</option></select></label>
+<label class="field">Target image width (cm)<input id="arWidth" type="number" min="10" max="1000" value="100"></label>
+<label class="field">Target viewing distance (cm)<input id="arDistance" type="number" min="20" max="2000" value="200"></label>
+</div>
+<div class="actions"><button class="primary" id="arCheck">Evaluate architecture</button><button class="secondary" id="arCopy">Copy engineering report</button></div>
+<div class="result" id="arReport" aria-live="polite">No architecture has been evaluated. Start with the hardware you actually have; do not assume the phone panel is a phase modulator.</div>
+<div class="full-note" style="margin-top:12px"><b>Important:</b> “Lensless” means no conventional image-forming projection lens in the optical path. It does not mean “no optics” or “software alone”. A diffractive plate, coherent source, modulator, beam-shaping element, diffuser, or specially designed screen may still be essential.</div>
+</section>
 <div class="head" style="margin-top:16px"><h2 style="font-size:16px">Camera feedback calibration</h2><span class="tag">LOCAL CAMERA</span></div><video id="gsFeedbackVideo" playsinline autoplay muted style="display:none;width:100%;border-radius:10px"></video><canvas id="gsFeedbackCanvas" width="320" height="180" style="display:none;width:100%;border-radius:10px"></canvas><div class="actions"><button class="secondary" id="gsCamera">Start feedback camera</button><button class="secondary" id="gsFeedbackCapture" disabled>Capture feedback</button><button class="secondary" id="gsFeedbackStop" disabled>Stop camera</button></div><div class="result" id="gsFeedbackStatus">Camera feedback is optional. It measures the viewed scene only; without a compatible optical modulator and projected pattern it cannot close a true projection calibration loop.</div></section>
 <section class="card" id="evidence"><div class="head"><h2>04 · Combined results</h2><span class="tag">AUTO-SAVED ON THIS PHONE</span></div>
 <div class="metrics"><div class="metric"><b id="count">0</b><small>Saved tests</small></div><div class="metric"><b id="distcount">0</b><small>Distances tested</small></div><div class="metric"><b id="best">—</b><small>Best observation</small></div></div>
@@ -131,6 +143,42 @@ if(a.length){const positives=a.filter(x=>x.observation==='motion'||x.observation
 $('calculate').onclick=()=>{const L=Number($('total').value)*10,s=Number($('source').value),t=Number($('target').value);if(!(L>0&&s>0&&t>s)){$('lensresult').textContent='Enter valid positive dimensions and make the target image wider than the display.';return}const m=t/s,u=L/(1+m),v=L-u,f=u*v/L;$('lensresult').innerHTML='<b>First-pass thin-lens estimate</b><br>Magnification: '+m.toFixed(2)+'×<br>Display to lens: '+(u/10).toFixed(1)+' cm<br>Lens to wall: '+(v/10).toFixed(1)+' cm<br>Approximate focal length: '+(f/10).toFixed(1)+' cm<br><span class="note">Ideal geometry only. Actual focus, lens quality, brightness, heat and alignment must be tested physically. A convex lens normally inverts the image.</span>';};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='screen-projector-ai-records.json';a.click();URL.revokeObjectURL(url);};
 $('clear').onclick=()=>{if(confirm('Clear all saved wall test records from this phone?')){saveRows([]);render();$('analysis').textContent='History cleared.'}};
+function architectureReport(){
+const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
+if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
+let chosen=route,headline='',verdict='',needs=[],limits=[];
+if(chosen==='auto') chosen=device==='phase'?'holo':device==='amplitude'?'sieve':'holo';
+if(chosen==='holo'){
+headline='Lensless phase holography';
+if(device==='phase'){verdict='POSSIBLE RESEARCH PATH — hardware candidate present, but not yet validated.';needs=['Verify the exact SLM model, phase stroke (ideally a full 2π range at the chosen wavelength), pixel pitch, fill factor and refresh rate.','Use a suitable coherent illumination source matched to the SLM wavelength, with safe beam expansion, polarization and power control.','Calibrate alignment and compute phase frames at the modulator’s real resolution; measure reconstructed image size, brightness, speckle and viewing angle.'];}
+else{verdict='NOT READY — the selected hardware cannot directly display the computed phase hologram.';needs=['Acquire or access a phase-modulating SLM and obtain its manufacturer datasheet.','Provide compatible coherent illumination and the required polarization / beam-conditioning optics.','Only then adapt the current phase engine to the real modulator calibration.'];}
+limits=['The current phone LCD/OLED cannot be treated as a phase SLM.','Lensless does not guarantee a bright, large image: diffraction angle, pixel pitch, active aperture and optical power limit image size and viewing zone.','A numerical Fresnel preview is not proof of optical reconstruction.'];
+}else if(chosen==='sieve'){
+headline='LCD panel + photon sieve / diffractive plate';
+verdict='SPECIALIZED OPTICAL PROTOTYPE — potentially compatible with an LCD, but not a phone-only software solution.';
+needs=['Design or obtain a precisely fabricated photon sieve / diffractive optical element matched to the panel pixel geometry and wavelength.','Mechanically register the plate to the active pixels with controlled spacing and alignment.','Measure brightness, image size, chromatic behaviour, viewing angle and image quality on a matte target.'];
+limits=['Research demonstrations use engineered optical structures; a random transparent sheet or printed pattern is not equivalent.','Colour and broadband phone illumination can produce blur or colour-dependent diffraction unless the design compensates for it.','A plate’s dimensions and fabrication tolerances must be specified before a useful build can be planned.'];
+}else if(chosen==='lightfield'){
+headline='Light-field / multi-view display';
+verdict='NOT A DIRECT ROUTE TO A SIMPLE LARGE WALL VIDEO — generally designed to control viewing directions or multiple views.';
+needs=['Define the required number of views, viewing zone and angular resolution.','Use a purpose-designed optical layer (for example, lenticular or barrier structure) and a compatible high-resolution display.','Prototype viewing zones and crosstalk at controlled distances.'];
+limits=['A light-field display is not the same as projecting a conventional 2D video onto a wall.','Angular multiplexing divides available spatial resolution and light among views.'];
+}else if(chosen==='scan'){
+headline='Scanning / time-multiplexed display';
+verdict='REQUIRES A PHYSICAL SCANNING LIGHT SYSTEM — software alone cannot scan light onto the wall.';
+needs=['Specify a controllable light source and safe two-axis scanning mechanism or equivalent optical steering hardware.','Synchronize video frames with scanner position at a sufficient refresh rate.','Engineer optical power, scan-failure protection, enclosure and eye-safety controls before any live test.'];
+limits=['This is a hardware project, not an app-only feature.','High-intensity scanned light can create serious eye hazards; do not experiment with exposed high-power beams.'];
+}else{
+headline='Conventional projection lens (comparison)';
+verdict='MOST DIRECT PRACTICAL ROUTE TO A LARGE 2D WALL IMAGE, BUT IT IS NOT LENSELESS.';
+needs=['Use a suitable projection lens with adequate aperture and focal length.','Build a light-sealed, aligned phone holder and verify focus, heat and brightness.','Test image inversion, keystone, focus uniformity and wall contrast.'];
+limits=['This route deliberately uses a lens and is shown only as a comparison baseline.'];
+}
+const lines=[headline,verdict,'Target: '+w+' cm wide at '+d+' cm viewing distance.','Selected display: '+({phone:'ordinary phone LCD / OLED',phase:'phase-capable SLM',amplitude:'amplitude-only modulator / LCD',unknown:'unknown'}[device]),'','Hardware / engineering steps:',...needs.map((x,i)=>(i+1)+'. '+x),'','Limits and validation gates:',...limits.map(x,'• '+x),'','Current project status: video playback, frame analysis and numerical hologram simulation are software functions. No optical wall image has yet been verified.'];
+window.lastArchitectureReport=lines.join('\n');$('arReport').innerHTML='<b>'+headline+'</b><br><b>'+verdict+'</b><br><br><b>Hardware / engineering steps</b><br>'+needs.map((x,i)=>(i+1)+'. '+x).join('<br>')+'<br><br><b>Limits and validation gates</b><br>'+limits.map(x=>'• '+x).join('<br>')+'<br><br><span class="note">Target: '+w+' cm wide at '+d+' cm. This is an architecture screening report, not a claim that the device has been built or tested.</span>';
+}
+$('arCheck').onclick=architectureReport;
+$('arCopy').onclick=()=>{if(!window.lastArchitectureReport)architectureReport();if(window.lastArchitectureReport&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(window.lastArchitectureReport).then(()=>$('arCopy').textContent='Report copied').catch(()=>$('arReport').textContent=window.lastArchitectureReport);}else if(window.lastArchitectureReport){$('arReport').textContent=window.lastArchitectureReport;}};
 render();
 })();
 </script>
