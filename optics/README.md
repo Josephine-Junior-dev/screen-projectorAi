@@ -2,6 +2,31 @@
 
 These Python research experiments do not run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
 
+## Stage 14 — Moving-video frame sequence experiment
+
+This stage samples frames from an input video, calculates a finite-distance phase pattern for each sampled frame, and saves the simulated target-plane reconstruction. Each frame is initialised from the previous frame's phase pattern (temporal warm-start) to investigate whether frame-to-frame optimisation can be made more stable.
+
+Install the dependencies (including OpenCV):
+
+```bash
+pip install -r requirements.txt
+```
+
+Run:
+
+```bash
+python video_reconstruction.py sample-video.mp4 --size 128 --iterations 35 --distance-m 2 --max-frames 60
+```
+
+Outputs are saved in `video-reconstruction-results/`:
+- `phase_frames/frame_XXXX.png` — calculated phase pattern for an ideal phase-only modulator;
+- `simulated_frames/frame_XXXX.png` — normalised simulated target-plane intensity;
+- `video_reconstruction_report.json` — sampling, processing speed, per-frame error and limitations.
+
+The default is deliberately modest (128 × 128, 35 iterations, at most 60 sampled frames) so the experiment is more practical to run on an ordinary computer. It is **offline frame processing**, not real-time playback. Increase the grid or iteration count only after checking available memory and processing time.
+
+**Critical limitation:** this pipeline assumes coherent illumination and an ideal phase-only spatial light modulator. The Galaxy A06 PLS LCD is an intensity display and cannot turn these grayscale PNG values into the required optical phase. This stage does not produce a wall image, does not establish usable brightness, does not prove flicker-free video, and does not demonstrate projection. The processing FPS reported is software throughput only, not a supported physical display frame rate.
+
 ## Stage 13 — Finite-distance optical reconstruction
 
 A new experiment propagates a calculated phase-only field from a modulator plane to a target plane at a specified distance, then iteratively adjusts phase to approximate the target image.
