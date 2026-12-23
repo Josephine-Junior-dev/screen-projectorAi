@@ -66,6 +66,20 @@
 <div class="actions"><button class="primary" id="hcCheck">Run hardware compatibility check</button><button class="secondary" id="hcUse">Use calibration values in reconstruction</button></div>
 <div class="result" id="hcReport" aria-live="polite">No hardware has been verified yet. The default values are placeholders, not measured Samsung specifications.</div>
 <p class="note">Pixel pitch, fill factor and phase levels must come from the modulator manufacturer’s datasheet or direct measurement. A phone’s screen resolution does not reveal its optical pixel pitch or phase capability.</p></section>
+
+<section class="card" id="aiLens"><div class="head"><h2>07 · AI computational lens designer</h2><span class="tag">DIFRACTIVE LENS PROTOTYPE</span></div>
+<p>Design a Fresnel zone plate: a flat diffractive optical element whose alternating transparent and opaque rings can focus selected-wavelength light. The software calculates the ring geometry and creates a fabrication mask.</p>
+<div class="grid">
+<label class="field">Design wavelength (nm)<select id="clWavelength"><option value="450">450 · blue</option><option value="532" selected>532 · green</option><option value="633">633 · red</option></select></label>
+<label class="field">Target focal length (mm)<input id="clFocal" type="number" min="10" max="2000" step="1" value="100"></label>
+<label class="field">Clear aperture diameter (mm)<input id="clAperture" type="number" min="2" max="50" step="1" value="20"></label>
+<label class="field">Mask output resolution<select id="clResolution"><option value="512">512 × 512 · quick</option><option value="1024" selected>1024 × 1024 · detailed</option><option value="2048">2048 × 2048 · large file</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="clGenerate">Calculate and generate lens mask</button><button class="secondary" id="clPng" disabled>Export PNG mask</button><button class="secondary" id="clSvg" disabled>Export SVG mask</button></div>
+<div style="background:#05080e;border:1px solid #40536e;border-radius:12px;padding:12px;margin-top:12px;text-align:center"><canvas id="clCanvas" width="512" height="512" style="width:min(100%,360px);height:auto;image-rendering:auto;background:#fff"></canvas><div id="clStatus" class="note" style="margin-top:8px">No lens mask generated yet.</div></div>
+<div class="result" id="clReport">Enter design parameters and generate a zone-plate mask.</div>
+<div class="full-note" style="margin-top:12px"><b>Physical prototype requirements:</b> this is a calculated diffractive lens mask, not a finished glass lens. It must be fabricated as accurate transparent/opaque zones on a suitable substrate, mounted and aligned, and tested with suitable narrowband illumination. A printed mask may have insufficient feature accuracy. A phone's broad-spectrum, extended LCD image is not a coherent point source; this design alone does not guarantee that the phone video will focus onto a wall. The mask is a first optical experiment, not proof of projection.</div>
+</section>
 <section class="card" id="architecture"><div class="head"><h2>06 · Lensless architecture decision lab</h2><span class="tag">STAGE 21</span></div>
 <p>Choose the physical route you want to investigate. This decision tool separates what software can calculate from what hardware must physically do.</p>
 <div class="grid">
@@ -143,6 +157,47 @@ if(a.length){const positives=a.filter(x=>x.observation==='motion'||x.observation
 $('calculate').onclick=()=>{const L=Number($('total').value)*10,s=Number($('source').value),t=Number($('target').value);if(!(L>0&&s>0&&t>s)){$('lensresult').textContent='Enter valid positive dimensions and make the target image wider than the display.';return}const m=t/s,u=L/(1+m),v=L-u,f=u*v/L;$('lensresult').innerHTML='<b>First-pass thin-lens estimate</b><br>Magnification: '+m.toFixed(2)+'×<br>Display to lens: '+(u/10).toFixed(1)+' cm<br>Lens to wall: '+(v/10).toFixed(1)+' cm<br>Approximate focal length: '+(f/10).toFixed(1)+' cm<br><span class="note">Ideal geometry only. Actual focus, lens quality, brightness, heat and alignment must be tested physically. A convex lens normally inverts the image.</span>';};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='screen-projector-ai-records.json';a.click();URL.revokeObjectURL(url);};
 $('clear').onclick=()=>{if(confirm('Clear all saved wall test records from this phone?')){saveRows([]);render();$('analysis').textContent='History cleared.'}};
+
+let computationalLens=null;
+function generateComputationalLens(){
+ const lambda=Number($('clWavelength').value)*1e-9;
+ const focal=Number($('clFocal').value)*1e-3;
+ const aperture=Number($('clAperture').value)*1e-3;
+ const size=Number($('clResolution').value);
+ if(!(lambda>0&&focal>=.01&&focal<=2&&aperture>=.002&&aperture<=.05&&size>=512)){ $('clStatus').textContent='Check wavelength, focal length and aperture values.';return; }
+ const cv=$('clCanvas'),ctx=cv.getContext('2d',{willReadFrequently:true});
+ cv.width=size;cv.height=size;
+ const img=ctx.createImageData(size,size);
+ const cx=(size-1)/2,cy=(size-1)/2,scale=aperture/size;
+ const maxR=aperture/2;
+ let zones=0,minWidth=Infinity;
+ for(let y=0;y<size;y++){
+  for(let x=0;x<size;x++){
+   const r=Math.hypot((x-cx)*scale,(y-cy)*scale);
+   const i=(y*size+x)*4;
+   let transparent=false;
+   if(r<=maxR){
+    const opd=2*(Math.sqrt(focal*focal+r*r)-focal);
+    const zone=Math.floor(opd/lambda);
+    transparent=(zone%2===0);
+    zones=Math.max(zones,zone);
+   }
+   const v=transparent?255:0;
+   img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255;
+  }
+ }
+ ctx.putImageData(img,0,0);
+ const outerWidth=lambda*focal/aperture;
+ const outerZone=Math.floor(2*(Math.sqrt(focal*focal+maxR*maxR)-focal)/lambda);
+ const firstRadius=Math.sqrt(lambda*focal+lambda*lambda/4);
+ computationalLens={lambda,focal,aperture,size,zones:outerZone,canvas:cv};
+ $('clStatus').textContent='Diffractive zone-plate mask calculated. Black = opaque; white = transparent (fabrication polarity can be inverted).';
+ $('clReport').innerHTML='<b>Calculated Fresnel zone plate</b><br>Design wavelength: '+(lambda*1e9).toFixed(0)+' nm<br>Target focal length: '+(focal*1000).toFixed(1)+' mm<br>Aperture diameter: '+(aperture*1000).toFixed(1)+' mm<br>Approximate number of zones: '+outerZone+'<br>Approximate outermost zone width: '+(outerWidth*1e6).toFixed(2)+' µm<br>First zone radius: '+(firstRadius*1e6).toFixed(1)+' µm<br>Mask raster: '+size+' × '+size+' pixels<br><span class="note">The physical feature size represented by each pixel is '+(aperture*1000/size).toFixed(3)+' mm. This raster may not resolve the narrow outer zones; use a fabrication process with adequate resolution. Scalar paraxial design estimate; not experimentally validated.</span>';
+ $('clPng').disabled=false;$('clSvg').disabled=false;
+}
+$('clGenerate').onclick=generateComputationalLens;
+$('clPng').onclick=()=>{if(!computationalLens)return;computationalLens.canvas.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='AI-Fresnel-zone-plate-mask.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);},'image/png');};
+$('clSvg').onclick=()=>{if(!computationalLens)return;const q=computationalLens,s=q.size,ap=q.aperture*1000,px=ap/s,lambda=q.lambda*1000,f=q.focal*1000,c=s/2;let paths=[];for(let n=0;n<=q.zones;n++){const r=Math.sqrt(n*lambda*f+(n*lambda/2)*(n*lambda/2))*1000/px;if(r>c)break;const r2=Math.sqrt((n+1)*lambda*f+((n+1)*lambda/2)*((n+1)*lambda/2))*1000/px;if(n%2===0)paths.push('<circle cx="'+c+'" cy="'+c+'" r="'+Math.min(r2,c)+'" fill="white"/>');else paths.push('<circle cx="'+c+'" cy="'+c+'" r="'+Math.min(r2,c)+'" fill="black"/>');}const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+ap+'mm" height="'+ap+'mm" viewBox="0 0 '+s+' '+s+'"><rect width="100%" height="100%" fill="black"/>'+paths.join('')+'</svg>';const b=new Blob([svg],{type:'image/svg+xml'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='AI-Fresnel-zone-plate-mask.svg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);};
 function architectureReport(){
 const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
 if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
