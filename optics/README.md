@@ -96,3 +96,9 @@ Software can calculate and optimise patterns, but it cannot create optical gain 
 Open the deployed `stage16.html` page on the Galaxy A06. It displays white, grey, checkerboard, fine-bar, crosshair and moving patterns for a direct screen-to-wall experiment. Record the phone-to-wall distance, brightness setting, optional ambient/wall lux readings, visible pattern dimensions and what is actually recognisable on the wall. Export each run as JSON so measurements can be compared.
 
 Repeat in a dark room at several distances (for example 10 cm, 30 cm and 1 m). A diffuse glow is not an image; a recognisable static pattern is not yet proof of usable moving video. Lux values are manual observations, not calibrated measurements. This test page does not make the phone project and does not establish absolute radiance, contrast or optical efficiency.
+
+## Stage 17 — Optical evidence analyzer
+
+Open `stage17.html` in the deployed app and import one or more JSON records exported from Stage 16. It compares recorded distance, brightness, reported wall pattern and visible dimensions. It distinguishes diffuse glow, faint pattern, recognisable static pattern and recognisable moving pattern, then recommends a next experiment. A demonstration-data button is provided but clearly labelled and excluded from real conclusions.
+
+The analyzer uses manual observations only. It cannot infer optical phase, coherence, radiance, resolution or projection efficiency. Its output is a research aid, not evidence that the Galaxy A06 can project a usable video.
