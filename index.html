@@ -68,6 +68,24 @@
 <p class="note">Pixel pitch, fill factor and phase levels must come from the modulator manufacturer’s datasheet or direct measurement. A phone’s screen resolution does not reveal its optical pixel pitch or phase capability.</p></section>
 
 
+
+<section class="card" id="stage10"><div class="head"><h2>10 · AI programmable pixel diffraction engine</h2><span class="tag">SCREEN-ONLY INVENTION</span></div>
+<p>Generate amplitude patterns for the existing phone screen, calculate a one-dimensional Fresnel diffraction cross-section, compare ideal monochromatic and wavelength-averaged predictions, and log what the phone camera actually observes.</p>
+<div class="grid">
+<label class="field">Pattern type<select id="s10Pattern"><option value="grating">Periodic pixel grating</option><option value="fresnel">Fresnel-like amplitude rings</option><option value="target">Target-image bars</option><option value="coded">AI-coded multi-frequency pattern</option></select></label>
+<label class="field">Pattern resolution<select id="s10N"><option>64</option><option selected>128</option><option>256</option></select></label>
+<label class="field">Active screen width (mm)<input id="s10Width" type="number" min="5" max="200" value="68" step="0.1"></label>
+<label class="field">Horizontal pixels<input id="s10Pixels" type="number" min="100" max="5000" value="720"></label>
+<label class="field">Wavelength (nm)<input id="s10Wave" type="number" min="380" max="750" value="532"></label>
+<label class="field">Phone-to-wall distance (m)<input id="s10Distance" type="number" min="0.1" max="10" value="2" step="0.1"></label>
+<label class="field">Grating period (screen pixels)<input id="s10Period" type="number" min="2" max="128" value="8"></label>
+<label class="field">Camera observation<select id="s10Observed"><option value="not-tested">Not tested yet</option><option value="glow">Diffuse glow only</option><option value="pattern">Repeatable light pattern</option><option value="recognisable">Recognisable image detail</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="s10Generate">Generate pixel pattern</button><button class="secondary" id="s10Simulate">Calculate diffraction</button><button class="secondary" id="s10Download">Download screen pattern</button><button class="secondary" id="s10Log">Save experiment record</button></div>
+<div class="grid"><div><b>Phone display pattern</b><canvas id="s10PatternCanvas" width="512" height="256" style="width:100%;background:#111;border-radius:10px"></canvas></div><div><b>Predicted wall intensity cross-section</b><canvas id="s10Plot" width="512" height="256" style="width:100%;background:#fff;border-radius:10px"></canvas></div></div>
+<div class="result" id="s10Report" aria-live="polite">Generate a pattern, then calculate its predicted diffraction.</div>
+<div class="result" id="s10Evidence">No Stage 10 experiment saved.</div>
+<div class="full-note"><b>Scientific boundary:</b> the coherent Fresnel calculation is an idealised scalar, monochromatic, mutually coherent model. The wavelength-averaged curve shows spectral sensitivity, but does not fully model the phone's extended, spatially incoherent, broadband LED/backlight, LCD aperture, colour filters, glass stack, angular emission or wall reflectance. A phone screen is amplitude/intensity modulated—not a phase SLM. This stage is a testable research engine, not proof of projection. A simulation cannot verify a moving wall image.</div></section>
 <section class="card" id="stage09"><div class="head"><h2>09 · AI screen-only projection invention lab</h2><span class="tag">NEW RESEARCH ENGINE</span></div>
 <p>Tests whether the stock phone display can create an enlarged wall image using software alone. It separates controllable display intensity, natural pixel diffraction and the phase/coherence requirements of holographic reconstruction.</p>
 <div class="grid">
@@ -281,6 +299,52 @@ function planStage09(){
 }
 $('s9Run').onclick=runStage09;$('s9Plan').onclick=planStage09;
 
+
+let s10Last=null,s10PatternCanvas=$('s10PatternCanvas');
+function s10MakePattern(){
+ const n=Number($('s10N').value),type=$('s10Pattern').value,period=Math.max(2,Number($('s10Period').value)||8),ctx=s10PatternCanvas.getContext('2d');
+ s10PatternCanvas.width=n*2;s10PatternCanvas.height=n;const im=ctx.createImageData(n*2,n);
+ for(let y=0;y<n;y++)for(let x=0;x<n*2;x++){
+  const xx=x/(n*2),yy=y/n;let v=0;
+  if(type==='grating')v=(Math.floor(x/period)%2===0)?255:0;
+  else if(type==='fresnel'){const r=Math.hypot(xx-.5,(yy-.5)*2);v=(Math.floor(r*r*90)%2===0)?255:0;}
+  else if(type==='target'){v=(Math.floor(xx*12)%2===0&&Math.abs(yy-.5)<.22)?255:0;}
+  else {const a=Math.sin(2*Math.PI*xx*13),b=Math.sin(2*Math.PI*xx*31),c=Math.cos(2*Math.PI*xx*7);v=Math.max(0,Math.min(255,Math.round(127+75*a+35*b+18*c)));}
+  const i=(y*n*2+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);s10Last={n,type,period};$('s10Report').textContent='Pattern generated: '+type+'. The image is an amplitude mask to display on the phone; it does not control optical phase. Use Download only if you need to move the pattern to the phone gallery.';
+}
+function s10Curve(lambda,n,dx,z){
+ const M=256,out=new Array(M),k=2*Math.PI/lambda,span=lambda*z/(dx*n)*4;
+ for(let j=0;j<M;j++){const X=(j/(M-1)-.5)*span;let re=0,im=0;
+  for(let p=0;p<n;p++){const x=(p/(n-1)-.5)*dx*n,phase=k*((X-x)*(X-x))/(2*z),amp=s10PatternValue(p,n);re+=amp*Math.cos(phase);im+=amp*Math.sin(phase);}
+  out[j]=re*re+im*im;
+ }
+ const max=Math.max(...out,1e-20);return out.map(v=>v/max);
+}
+function s10PatternValue(p,n){
+ const type=s10Last?.type||'grating',period=s10Last?.period||8,x=p/n;
+ if(type==='grating')return Math.floor(p/Math.max(1,period))%2===0?1:0;
+ if(type==='fresnel'){const r=Math.abs(x-.5)*2;return Math.floor(r*r*90)%2===0?1:0;}
+ if(type==='target')return Math.floor(x*12)%2===0?1:0;
+ return Math.max(0,Math.min(1,.5+.29*Math.sin(2*Math.PI*x*13)+.14*Math.sin(2*Math.PI*x*31)+.07*Math.cos(2*Math.PI*x*7)));
+}
+function s10Sim(){
+ if(!s10Last)s10MakePattern();
+ const n=Number($('s10N').value),width=Number($('s10Width').value)*1e-3,pixels=Number($('s10Pixels').value),z=Number($('s10Distance').value),nm=Number($('s10Wave').value);
+ if(!(width>0&&pixels>0&&z>0&&nm>=380&&nm<=750)){ $('s10Report').textContent='Enter valid display geometry and wavelength.';return;}
+ const dx=width/pixels,lambda=nm*1e-9,ideal=s10Curve(lambda,n,dx,z),broad=[s10Curve(450e-9,n,dx,z),s10Curve(532e-9,n,dx,z),s10Curve(630e-9,n,dx,z)];
+ const avg=ideal.map((_,i)=>(broad[0][i]+broad[1][i]+broad[2][i])/3),cv=$('s10Plot'),c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+ c.strokeStyle='#ddd';for(let y=0;y<=4;y++){c.beginPath();c.moveTo(35,20+y*48);c.lineTo(500,20+y*48);c.stroke();}
+ function line(a,color){c.strokeStyle=color;c.lineWidth=2;c.beginPath();a.forEach((v,i)=>{const x=35+i*465/(a.length-1),y=230-v*190;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();}
+ line(ideal,'#1769aa');line(avg,'#d97706');c.fillStyle='#17283c';c.font='13px sans-serif';c.fillText('Blue: coherent single wavelength',38,15);c.fillText('Orange: simple 3-wavelength average',38,250);
+ s10Last={...s10Last,n,width,pixels,z,nm,dx,ideal,avg};
+ const maxI=ideal.indexOf(Math.max(...ideal)),angle=(maxI/255-.5)*lambda*z/(dx*n)*4/z*180/Math.PI;
+ $('s10Report').innerHTML='<b>Diffraction model calculated</b><br>Display pixel pitch estimate: '+(dx*1e6).toFixed(1)+' µm (from entered width ÷ pixel count).<br>Wavelength: '+nm+' nm; propagation: '+z+' m; sampled aperture: '+(dx*n*1000).toFixed(2)+' mm.<br>Coherent monochromatic peak location in the sampled cross-section: '+(maxI/255*100).toFixed(1)+'% across the plotted field.<br><b>Interpretation:</b> compare blue and orange curves for sensitivity to wavelength. The orange line is only a three-wavelength illustration, not a complete broadband/incoherent phone model.<br><b>Next:</b> show the generated pattern full-screen on the A06 and record the observed wall result separately.';
+}
+$('s10Generate').onclick=s10MakePattern;$('s10Simulate').onclick=s10Sim;
+$('s10Download').onclick=()=>{if(!s10Last)s10MakePattern();s10PatternCanvas.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='screen-projector-ai-stage10-pattern.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);},'image/png');};
+$('s10Log').onclick=()=>{if(!s10Last||!s10Last.ideal){$('s10Report').textContent='Generate a pattern and calculate diffraction before saving.';return;}const rec={date:new Date().toISOString(),stage:10,pattern:s10Last.type,period:s10Last.period,resolution:s10Last.n,pixelPitchMicrometres:s10Last.dx*1e6,wavelengthNm:s10Last.nm,distanceMetres:s10Last.z,observation:$('s10Observed').value,model:'ideal coherent scalar Fresnel plus illustrative 3-wavelength average'};const key='spai_stage10_experiments_v1';let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}rows.push(rec);localStorage.setItem(key,JSON.stringify(rows));$('s10Evidence').textContent='Saved '+rows.length+' Stage 10 experiment(s) on this phone. Latest: '+rec.pattern+' · '+rec.observation+' · '+new Date(rec.date).toLocaleString();};
 function architectureReport(){
 const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
 if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
