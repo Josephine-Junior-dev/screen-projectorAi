@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a></div></section>
 
 <section class="card" id="cinema"><div class="head"><h2>01 · Cinema player</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -162,6 +162,18 @@
 <div class="actions"><button class="secondary" id="export">Export backup</button><button class="secondary" id="clear">Clear history</button></div><p class="note">Records are stored in this browser on this phone. Clearing browser site data may erase them. Export is an optional backup only—not a step needed to use the app.</p></section>
 <footer class="note">SCREEN PROJECTOR AI · UNIFIED CINEMA WORKSPACE · EXPERIMENTAL RESEARCH TOOL</footer>
 </main>
+
+<section class="card" id="stage12"><div class="head"><h2>12 · AI adaptive optical search</h2><span class="tag">SINGLE-PHONE TEST</span></div>
+<p>This experiment uses the front camera stream while the phone display shows a full-screen black baseline or a generated pattern. Keep the phone fixed, aim the selfie camera at the same matte wall area, and keep room lighting unchanged. No second phone is needed.</p>
+<div class="grid">
+<label class="field">Candidate patterns<select id="s12Count"><option value="4">4 patterns</option><option value="8" selected>8 patterns</option><option value="12">12 patterns</option></select></label>
+<label class="field">Wall distance (cm)<input id="s12Distance" type="number" min="20" max="1000" value="100"></label>
+</div>
+<div class="actions"><button class="primary" id="s12Camera">Start front camera</button><button class="secondary" id="s12Baseline" disabled>Capture full-black baseline</button><button class="primary" id="s12Search" disabled>Run AI pattern search</button><button class="secondary" id="s12Stop" disabled>Stop camera</button></div>
+<div id="s12Status" class="result" style="margin-top:12px">Camera not started. Allow camera permission when asked.</div>
+<div id="s12Results" class="result" style="margin-top:10px">No candidates tested yet.</div>
+<p class="note">The camera is kept running in a tiny off-screen video element while a full-screen overlay displays black or each pattern. The score is image difference from baseline, not projection quality. A high score can come from exposure changes, movement, reflections or light spill. Inspect the wall directly for a recognisable, focused image.</p>
+</section>
 <script>
 (()=>{const $=id=>document.getElementById(id);const video=$('video'),player=$('player'),wallVideo=$('wallvideo');let objectUrl=null,anim=null;const key='spai_unified_records_v1';
 function read(){try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}}
@@ -425,6 +437,63 @@ window.lastArchitectureReport=lines.join('\n');$('arReport').innerHTML='<b>'+hea
 }
 $('arCheck').onclick=architectureReport;
 $('arCopy').onclick=()=>{if(!window.lastArchitectureReport)architectureReport();if(window.lastArchitectureReport&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(window.lastArchitectureReport).then(()=>$('arCopy').textContent='Report copied').catch(()=>$('arReport').textContent=window.lastArchitectureReport);}else if(window.lastArchitectureReport){$('arReport').textContent=window.lastArchitectureReport;}};
+
+/* Stage 12: controlled same-phone adaptive pattern search */
+(()=>{
+const $12=id=>document.getElementById(id);
+let stream=null, baseline=null, running=false, results=[];
+const historyKey='spai_stage12_search_v1';
+const cam=$12('s12Camera'),baseBtn=$12('s12Baseline'),searchBtn=$12('s12Search'),stopBtn=$12('s12Stop');
+const status=$12('s12Status'),out=$12('s12Results');
+const video=document.createElement('video');video.autoplay=true;video.muted=true;video.playsInline=true;
+Object.assign(video.style,{position:'fixed',left:'-10000px',top:'0',width:'2px',height:'2px',opacity:'0',pointerEvents:'none'});document.body.appendChild(video);
+const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;background:#000;z-index:99999;display:none;touch-action:manipulation';
+const screen=document.createElement('canvas');screen.style.cssText='width:100%;height:100%;object-fit:contain;display:block';overlay.appendChild(screen);
+const exit=document.createElement('button');exit.textContent='EXIT TEST';exit.style.cssText='position:absolute;top:env(safe-area-inset-top,12px);right:12px;z-index:2;padding:12px 16px;background:#fff;color:#000;border:0;border-radius:10px;font-weight:800';overlay.appendChild(exit);document.body.appendChild(overlay);
+exit.onclick=()=>{running=false;overlay.style.display='none';status.textContent='Search stopped by user.'};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function showBlack(){screen.width=720;screen.height=1280;const c=screen.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,720,1280);overlay.style.display='block'}
+function makePattern(index){
+ const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';
+ const type=index%6,period=[8,16,24,40,64,96,12,32,48,72,20,56][index%12];
+ if(type===0){for(let a=0;a<c.width;a+=period*2)x.fillRect(a,0,period,c.height)}
+ else if(type===1){for(let a=0;a<c.height;a+=period*2)x.fillRect(0,a,c.width,period)}
+ else if(type===2){for(let y=0;y<c.height;y+=period*2)for(let a=0;a<c.width;a+=period*2)x.fillRect(a,y,period,period)}
+ else if(type===3){for(let r=period;r<900;r+=period){x.beginPath();x.arc(360,640,r,0,Math.PI*2);x.lineWidth=Math.max(2,period/3);x.strokeStyle=(r/period)%2?'#fff':'#555';x.stroke()}}
+ else if(type===4){const g=x.createLinearGradient(0,0,c.width,0);g.addColorStop(0,'#000');g.addColorStop(.5,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+ else {let seed=1234+index;for(let y=0;y<c.height;y+=period)for(let a=0;a<c.width;a+=period){seed=(seed*1664525+1013904223)>>>0;if(seed&0x80000000)x.fillRect(a,y,period,period)}}
+ return c;
+}
+function grab(){
+ const w=160,h=120,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+ try{x.drawImage(video,0,0,w,h);return x.getImageData(0,0,w,h)}catch(e){return null}
+}
+function stats(im){if(!im)return null;let sum=0,sq=0;for(let i=0;i<im.data.length;i+=4){const v=(im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114);sum+=v;sq+=v*v}const n=im.data.length/4,mean=sum/n;return {mean:mean/255,sd:Math.sqrt(Math.max(0,sq/n-mean*mean))/255}}
+function diff(a,b){if(!a||!b)return 0;let d=0,n=0;for(let i=0;i<a.data.length;i+=4){d+=Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]);n+=3}return d/n/255}
+cam.onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}}});video.srcObject=stream;await video.play();await wait(500);cam.disabled=true;baseBtn.disabled=false;searchBtn.disabled=false;stopBtn.disabled=false;status.textContent='Front camera ready. Keep the phone and wall framing fixed.'}
+ catch(e){status.textContent='Camera could not start: '+e.message+'. Check browser camera permission and use HTTPS.'}
+};
+baseBtn.onclick=async()=>{
+ if(!stream)return;showBlack();await wait(1400);baseline=grab();overlay.style.display='none';
+ if(baseline){const st=stats(baseline);status.textContent='Full-black baseline captured. Camera mean '+(st.mean*255).toFixed(1)+'/255; variation '+(st.sd*255).toFixed(1)+'.';}
+ else status.textContent='Could not read camera frame. Restart camera and try again.';
+};
+searchBtn.onclick=async()=>{
+ if(!baseline){status.textContent='Capture the full-black baseline first.';return}
+ if(running)return;running=true;results=[];const count=Number($12('s12Count').value);
+ for(let i=0;i<count&&running;i++){
+  const p=makePattern(i);screen.width=p.width;screen.height=p.height;screen.getContext('2d').drawImage(p,0,0);overlay.style.display='block';await wait(1500);
+  const im=grab(),score=diff(baseline,im),st=stats(im);results.push({candidate:i+1,pattern:['vertical stripes','horizontal stripes','checkerboard','concentric rings','grey gradient','coded binary'][i%6],score,mean:st?.mean??0,sd:st?.sd??0});
+  status.textContent='Testing candidate '+(i+1)+' of '+count+'…';overlay.style.display='none';await wait(250);
+ }
+ running=false;
+ if(results.length){results.sort((a,b)=>b.score-a.score);const rec={at:new Date().toISOString(),distance_cm:Number($12('s12Distance').value),results};try{const old=JSON.parse(localStorage.getItem(historyKey)||'[]');old.push(rec);localStorage.setItem(historyKey,JSON.stringify(old.slice(-30)))}catch(e){}
+ out.innerHTML='<b>Ranked by camera-frame difference (not projection quality)</b><br>'+results.map((r,i)=>(i+1)+'. '+r.pattern+' — score '+(r.score*100).toFixed(2)+'%').join('<br>');status.textContent='Search complete. Highest response: '+results[0].pattern+'. Repeat the search to check whether the ranking is stable.'}
+};
+stopBtn.onclick=()=>{running=false;overlay.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;baseline=null;cam.disabled=false;baseBtn.disabled=true;searchBtn.disabled=true;stopBtn.disabled=true;status.textContent='Camera stopped.'};
+})();
+
 render();
 })();
 </script>
