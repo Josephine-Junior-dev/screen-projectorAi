@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a><a href="#stage14">14 · Spatial signature</a><a href="#stage15">15 · Shape transfer</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a><a href="#stage14">14 · Spatial signature</a><a href="#stage15">15 · Shape transfer</a><a href="#stage16">16 · Mechanism discovery</a></div></section>
 
 <section class="card" id="cinema"><div class="head"><h2>01 · Cinema player</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -188,6 +188,26 @@
 <p class="note">The phone displays a black control, then a large square, circle, vertical bar and horizontal bar. The front camera samples a coarse 16×16 brightness map and compares it with each shape template. This is exploratory: perspective, camera mirroring, auto-exposure, reflections and screen leakage can alter correlations. A score does not prove a focused projection; inspect the wall directly for each shape.</p>
 <div id="s15Layer" style="display:none;position:fixed;inset:0;z-index:100001;background:#000;touch-action:none"><canvas id="s15Canvas" width="720" height="1280" style="width:100%;height:100%;object-fit:contain;display:block"></canvas><button id="s15Exit" style="position:absolute;right:12px;top:12px;padding:12px 16px;background:#fff;color:#000;border:0;border-radius:9px;font-weight:800">EXIT TEST</button></div>
 <video id="s15Video" autoplay muted playsinline style="position:fixed;width:2px;height:2px;left:-30px;top:-30px;opacity:.01"></video>
+</section>
+
+<section class="card" id="stage16"><div class="head"><h2>16 · AI optical mechanism discovery</h2><span class="tag">PHYSICS-GATED RESEARCH</span></div>
+<p>We are now comparing the real optical routes instead of generating more patterns without a physical explanation. Choose the actual setup below. The engine separates established physics, required hardware and evidence collected so far.</p>
+<div class="grid">
+<label class="field">Display technology<select id="s16Display"><option value="lcd" selected>Samsung A06 ordinary LCD</option><option value="oled">OLED phone display</option><option value="phase">Phase-modulating SLM (special hardware)</option><option value="unknown">Unknown display</option></select></label>
+<label class="field">Light source<select id="s16Light"><option value="phone">Phone screen's own broadband light</option><option value="laser">Narrowband coherent laser</option><option value="external">External broadband light</option></select></label>
+<label class="field">Optical elements<select id="s16Optics"><option value="none" selected>None — bare phone only</option><option value="lens">Refractive lens / Fresnel lens</option><option value="diffractive">Diffractive optical element / zone plate</option><option value="slm">Phase SLM with optical setup</option></select></label>
+<label class="field">Required outcome<select id="s16Goal"><option value="image" selected>Recognisable moving wall video</option><option value="spot">A bright spot or light pattern</option><option value="static">A static projected image</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="s16Analyse">Analyse optical routes</button><button class="secondary" id="s16Reset">Reset evidence</button></div>
+<div class="panel" id="s16Verdict" aria-live="polite">Select the actual setup and run the analysis.</div>
+<div class="grid">
+<div class="panel"><h3>Route A · Amplitude imaging</h3><p>LCD pixels vary light intensity. A lens can form an image of the screen on a wall. Without imaging optics, the wall does not receive a focused enlarged screen image.</p><b id="s16A">Awaiting analysis</b></div>
+<div class="panel"><h3>Route B · Pixel diffraction</h3><p>Periodic pixel structures can diffract light. Ordinary phone illumination is spatially extended and broadband; this does not automatically create a bright, focused, recognisable image.</p><b id="s16B">Awaiting analysis</b></div>
+<div class="panel"><h3>Route C · Computational holography</h3><p>AI can calculate wavefront patterns, but phase holography needs a display that can control optical phase plus suitable illumination and propagation geometry.</p><b id="s16C">Awaiting analysis</b></div>
+</div>
+<h3>Evidence ledger</h3><div class="panel" id="s16Ledger">Stage 11–15 findings will be interpreted conservatively. Camera changes are not treated as wall-image proof.</div>
+<h3>Next physical experiment</h3><div class="panel" id="s16Next">Run the analysis to receive one controlled next step.</div>
+<p class="note">Important: software cannot make a standard LCD independently control optical phase or create a focusing lens. The present tests have not demonstrated a recognisable wall image. A positive simulation score is not physical proof.</p>
 </section>
 </main>
 
