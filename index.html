@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a><a href="#stage14">14 · Spatial signature</a></div></section>
 
 <section class="card" id="cinema"><div class="head"><h2>01 · Cinema player</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -161,6 +161,20 @@
 <div class="result" id="verdict">No wall tests saved yet. Complete a test above.</div><div class="result" id="distance-summary">Distance comparison will appear after you save tests at different distances.</div><div class="history"><table><thead><tr><th>Date</th><th>Distance</th><th>Observation</th><th>Room</th></tr></thead><tbody id="rows"><tr><td colspan="4">No saved tests.</td></tr></tbody></table></div>
 <div class="actions"><button class="secondary" id="export">Export backup</button><button class="secondary" id="clear">Clear history</button></div><p class="note">Records are stored in this browser on this phone. Clearing browser site data may erase them. Export is an optional backup only—not a step needed to use the app.</p></section>
 <footer class="note">SCREEN PROJECTOR AI · UNIFIED CINEMA WORKSPACE · EXPERIMENTAL RESEARCH TOOL</footer>
+
+<section class="card" id="stage14"><div class="head"><h2>14 · AI spatial optical signature</h2><span class="tag">SPATIAL CONTROL TEST</span></div>
+<p>Stages 12–13 detected repeatable camera changes. This stage asks a stricter question: does the camera capture a spatial arrangement that follows a known screen code, rather than only a general brightness change? Keep the phone fixed, aim the front camera at one matte wall region, and do not move it during the test.</p>
+<div class="grid">
+<label class="field">Repeat cycles<select id="s14Cycles"><option value="3" selected>3 cycles</option><option value="5">5 cycles</option></select></label>
+<label class="field">Wall distance (cm)<input id="s14Distance" type="number" min="20" max="1000" value="100"></label>
+</div>
+<div class="actions"><button class="primary" id="s14Start">Start front camera</button><button class="primary" id="s14Run" disabled>Run spatial signature test</button><button class="secondary" id="s14Stop" disabled>Stop camera</button></div>
+<div id="s14Status" class="result" style="margin-top:12px">Start the front camera. Allow camera permission when asked.</div>
+<div id="s14Results" class="result" style="margin-top:10px">No spatial test run yet.</div>
+<p class="note">The app displays a 4×4 coarse binary code, its inverse, a shuffled control and black. It samples a 4×4 grid from the selfie-camera image and searches rotations/mirrors for the strongest correlation. A positive spatial match would be a research lead only—not proof of a focused, bright or recognisable wall image. Camera mirroring, wall framing, reflections, exposure and screen light leakage can affect the score. Inspect the wall directly.</p>
+<div id="s14Layer" style="display:none;position:fixed;inset:0;z-index:99999;background:#000;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);touch-action:none"></div>
+<video id="s14Video" autoplay muted playsinline style="position:fixed;width:2px;height:2px;left:-20px;top:-20px;opacity:.01"></video>
+</section>
 </main>
 
 <section class="card" id="stage12"><div class="head"><h2>12 · AI adaptive optical search</h2><span class="tag">SINGLE-PHONE TEST</span></div>
@@ -567,6 +581,76 @@ stop.onclick=()=>{active=false;layer.style.display='none';if(stream)stream.getTr
 })();
 
 render();
+})();
+</script>
+
+<script>
+(()=> {
+const $=id=>document.getElementById(id), video=$('s14Video'), layer=$('s14Layer'), status=$('s14Status'), results=$('s14Results');
+if(!video||!layer)return;
+let stream=null,running=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const base=[1,0,1,1, 0,1,0,0, 1,1,0,1, 0,0,1,0];
+const inverse=base.map(x=>1-x);
+let seed=481516;const random=base.map(()=>{seed=(seed*1664525+1013904223)>>>0;return seed>>>31});
+function draw(bits){
+ layer.innerHTML='';
+ bits.forEach(v=>{const d=document.createElement('div');d.style.background=v?'#fff':'#000';layer.appendChild(d)});
+ layer.style.display='grid';
+}
+function black(){layer.innerHTML='';layer.style.background='#000';layer.style.display='block'}
+function capture(){
+ const c=document.createElement('canvas');c.width=320;c.height=240;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ try{x.drawImage(video,0,0,320,240);const d=x.getImageData(0,0,320,240).data;const vals=[];
+ for(let gy=0;gy<4;gy++)for(let gx=0;gx<4;gx++){
+ let sum=0,n=0;for(let y=Math.floor(gy*60);y<Math.floor((gy+1)*60);y+=2)for(let xx=Math.floor(gx*80);xx<Math.floor((gx+1)*80);xx+=2){const i=(y*320+xx)*4;sum=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}
+ vals.push(sum/n);
+ }return vals;}catch(e){return null}
+}
+function corr(a,b){
+ const ma=a.reduce((p,v)=>p+v,0)/16,mb=b.reduce((p,v)=>p+v,0)/16;let n=0,da=0,db=0;
+ for(let i=0;i<16;i++){const u=a[i]-ma,v=b[i]-mb;n+=u*v;da+=u*u;db+=v*v}
+ return da&&db?n/Math.sqrt(da*db):0;
+}
+function transforms(a){
+ const out=[];for(let flip=0;flip<2;flip++)for(let rot=0;rot<4;rot++){
+ const b=Array(16).fill(0);for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+ let xx=flip?3-x:x,yy=y;for(let k=0;k<rot;k++){const t=xx;xx=3-yy;yy=t}b[y*4+x]=a[yy*4+xx];
+ }out.push(b);
+ }return out;
+}
+function best(a,template){return Math.max(...transforms(template).map(t=>corr(a,t)))}
+$('s14Start').onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}}});video.srcObject=stream;await video.play();await wait(700);$('s14Start').disabled=true;$('s14Run').disabled=false;$('s14Stop').disabled=false;status.textContent='Camera ready. Keep phone and wall framing fixed.'}
+ catch(e){status.textContent='Camera error: '+e.message}
+};
+$('s14Run').onclick=async()=>{
+ if(running||!stream)return;running=true;$('s14Run').disabled=true;
+ const cycles=Number($('s14Cycles').value),data={coded:[],inverse:[],random:[],black:[]};
+ for(let i=0;i<cycles&&running;i++){
+ for(const condition of ['black','coded','inverse','random']){
+ if(condition==='black')black();else draw(condition==='coded'?base:condition==='inverse'?inverse:random);
+ await wait(1400);const frame=capture();if(frame)data[condition].push(frame);
+ status.textContent='Cycle '+(i+1)+'/'+cycles+' · '+condition+' captured.';
+ await wait(250);
+ }}
+ running=false;$('s14Run').disabled=false;layer.style.display='none';layer.style.background='#000';
+ if(!data.coded.length){status.textContent='No camera frames captured. Check camera permission and retry.';return}
+ const means={coded:[],inverse:[],random:[],black:[]};
+ for(const k of Object.keys(data))means[k]=data[k].map(frame=>best(frame,base));
+ const avg=k=>means[k].reduce((a,b)=>a+b,0)/Math.max(1,means[k].length);
+ const c=avg('coded'),iv=avg('inverse'),r=avg('random'),b=avg('black');
+ const inverseMatch=data.inverse.map(frame=>best(frame,inverse)).reduce((a,v)=>a+v,0)/Math.max(1,data.inverse.length);
+ const signedFlip=c-inverseMatch;
+ const lead=c>0.35&&inverseMatch>0.35&&signedFlip>0.08&&c>r+0.08;
+ const verdict=lead?'Spatial-code response candidate — repeat with a new code and independently inspect the wall.':'No convincing spatial-code signature above controls in this run.';
+ const record={at:new Date().toISOString(),cycles,wall_distance_cm:Number($('s14Distance').value),coded_correlation:c,inverse_template_correlation:inverseMatch,inverse_display_correlation:iv,random_correlation:r,black_correlation:b,verdict};
+ try{const key='spai_stage14_spatial_v1',all=JSON.parse(localStorage.getItem(key)||'[]');all.push(record);localStorage.setItem(key,JSON.stringify(all.slice(-40)))}catch(e){}
+ results.innerHTML='<b>'+verdict+'</b><br>Coded screen → coded template correlation: '+c.toFixed(3)+'<br>Inverse screen → inverse template correlation: '+inverseMatch.toFixed(3)+'<br>Inverse screen → original template: '+iv.toFixed(3)+'<br>Random control correlation: '+r.toFixed(3)+'<br>Black control correlation: '+b.toFixed(3)+'<br><br><span class="note">Correlations are exploratory and can be distorted by camera geometry, auto-exposure, nonuniform wall lighting and screen reflections. A score is not a projection-quality measurement.</span>';
+ status.textContent='Spatial test finished. Record saved locally on this phone.';
+};
+$('s14Stop').onclick=()=>{running=false;layer.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('s14Start').disabled=false;$('s14Run').disabled=true;$('s14Stop').disabled=true;status.textContent='Camera stopped.'};
 })();
 </script>
 </body></html>
