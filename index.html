@@ -174,6 +174,19 @@
 <div id="s12Results" class="result" style="margin-top:10px">No candidates tested yet.</div>
 <p class="note">The camera is kept running in a tiny off-screen video element while a full-screen overlay displays black or each pattern. The score is image difference from baseline, not projection quality. A high score can come from exposure changes, movement, reflections or light spill. Inspect the wall directly for a recognisable, focused image.</p>
 </section>
+
+<section class="card" id="stage13"><div class="head"><h2>13 · AI repeatability verification</h2><span class="tag">CONTROLLED TEST</span></div>
+<p>Stage 12 found camera-frame differences. Stage 13 checks whether a pattern-specific spatial response repeats and whether it is stronger than repeated black-screen controls. Keep the phone, wall, distance, camera framing and room lighting fixed throughout.</p>
+<div class="grid">
+<label class="field">Pattern to verify<select id="s13Pattern"><option value="binary">Coded binary</option><option value="hstripe">Horizontal stripes</option><option value="vstripe">Vertical stripes</option><option value="checker">Checkerboard</option><option value="rings">Concentric rings</option><option value="gradient">Grey gradient</option></select></label>
+<label class="field">Repeat cycles<select id="s13Cycles"><option value="3">3 cycles</option><option value="5" selected>5 cycles</option><option value="8">8 cycles</option></select></label>
+<label class="field">Wall distance (cm)<input id="s13Distance" type="number" min="20" max="1000" value="100"></label>
+</div>
+<div class="actions"><button class="primary" id="s13Camera">Start front camera</button><button class="primary" id="s13Run" disabled>Run repeatability test</button><button class="secondary" id="s13Stop" disabled>Stop camera</button></div>
+<div id="s13Status" class="result" style="margin-top:12px">Start the front camera to begin.</div>
+<div id="s13Results" class="result" style="margin-top:10px">No verification results yet.</div>
+<p class="note">This test measures repeatable camera-frame differences and their spatial consistency. It cannot establish that an image is focused on the wall. Camera auto-exposure, movement, reflections and ambient light can still affect results. A visual wall inspection remains essential.</p>
+</section>
 <script>
 (()=>{const $=id=>document.getElementById(id);const video=$('video'),player=$('player'),wallVideo=$('wallvideo');let objectUrl=null,anim=null;const key='spai_unified_records_v1';
 function read(){try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}}
@@ -492,6 +505,65 @@ searchBtn.onclick=async()=>{
  out.innerHTML='<b>Ranked by camera-frame difference (not projection quality)</b><br>'+results.map((r,i)=>(i+1)+'. '+r.pattern+' — score '+(r.score*100).toFixed(2)+'%').join('<br>');status.textContent='Search complete. Highest response: '+results[0].pattern+'. Repeat the search to check whether the ranking is stable.'}
 };
 stopBtn.onclick=()=>{running=false;overlay.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;baseline=null;cam.disabled=false;baseBtn.disabled=true;searchBtn.disabled=true;stopBtn.disabled=true;status.textContent='Camera stopped.'};
+})();
+
+
+/* Stage 13: repeated pattern-vs-black control measurements */
+(()=>{
+const $=id=>document.getElementById(id);
+const status=$('s13Status'),out=$('s13Results'),start=$('s13Camera'),run=$('s13Run'),stop=$('s13Stop');
+let stream=null,active=false;
+const v=document.createElement('video');v.autoplay=true;v.muted=true;v.playsInline=true;
+v.style.cssText='position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(v);
+const layer=document.createElement('div');layer.style.cssText='position:fixed;inset:0;z-index:100000;background:#000;display:none';
+const c=document.createElement('canvas');c.width=720;c.height=1280;c.style.cssText='width:100%;height:100%;object-fit:contain';layer.appendChild(c);
+const quit=document.createElement('button');quit.textContent='STOP TEST';quit.style.cssText='position:absolute;right:12px;top:12px;padding:12px;background:white;color:black;border:0;border-radius:9px;font-weight:800';layer.appendChild(quit);document.body.appendChild(layer);
+quit.onclick=()=>{active=false;layer.style.display='none';status.textContent='Test stopped.'};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function draw(kind){
+ const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,720,1280);const p=kind==='binary'?36:kind==='hstripe'?34:kind==='vstripe'?34:kind==='checker'?42:kind==='rings'?34:1;
+ if(kind==='binary'){let seed=9127;for(let y=0;y<1280;y+=p)for(let a=0;a<720;a+=p){seed=(seed*1103515245+12345)>>>0;if(seed&0x80000000){x.fillStyle='#fff';x.fillRect(a,y,p,p)}}}
+ if(kind==='hstripe'||kind==='vstripe'){x.fillStyle='#fff';if(kind==='hstripe'){for(let y=0;y<1280;y+=p*2)x.fillRect(0,y,720,p)}else{for(let a=0;a<720;a+=p*2)x.fillRect(a,0,p,1280)}}
+ if(kind==='checker'){x.fillStyle='#fff';for(let y=0;y<1280;y+=p*2)for(let a=0;a<720;a+=p*2){x.fillRect(a,y,p,p);x.fillRect(a+p,y+p,p,p)}}
+ if(kind==='rings'){for(let r=28;r<900;r+=p){x.beginPath();x.arc(360,640,r,0,Math.PI*2);x.lineWidth=8;x.strokeStyle='#fff';x.stroke()}}
+ if(kind==='gradient'){const g=x.createLinearGradient(0,0,720,0);g.addColorStop(0,'#000');g.addColorStop(.5,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,720,1280)}
+}
+function capture(){
+ const q=document.createElement('canvas');q.width=96;q.height=72;const x=q.getContext('2d',{willReadFrequently:true});
+ try{x.drawImage(v,0,0,96,72);return x.getImageData(0,0,96,72)}catch(e){return null}
+}
+function compare(a,b){
+ if(!a||!b)return null;let abs=0,sgn=0,n=0;const bins=new Array(12).fill(0),counts=new Array(12).fill(0);
+ for(let y=0;y<72;y++)for(let x=0;x<96;x++){const i=(y*96+x)*4;const A=(a.data[i]*.299+a.data[i+1]*.587+a.data[i+2]*.114),B=(b.data[i]*.299+b.data[i+1]*.587+b.data[i+2]*.114),d=B-A;abs+=Math.abs(d);sgn+=d;const k=Math.min(11,Math.floor(x/8));bins[k]+=Math.abs(d);counts[k]++;n++}
+ return {mae:abs/n/255,meanDelta:sgn/n/255,spread:Math.max(...bins.map((z,i)=>z/counts[i]))/255-Math.min(...bins.map((z,i)=>z/counts[i]))/255};
+}
+function show(kind){if(kind==='black'){c.width=720;c.height=1280;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,720,1280)}else draw(kind);layer.style.display='block'}
+start.onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}}});v.srcObject=stream;await v.play();await wait(500);start.disabled=true;run.disabled=false;stop.disabled=false;status.textContent='Camera ready. Frame the same wall region and keep still.'}
+ catch(e){status.textContent='Camera error: '+e.message}
+};
+run.onclick=async()=>{
+ if(active||!stream)return;active=true;run.disabled=true;
+ const cycles=Number($('s13Cycles').value),kind=$('s13Pattern').value,black=[],pattern=[];
+ for(let i=0;i<cycles&&active;i++){
+  show('black');await wait(1200);let b=capture();if(b)black.push(b);layer.style.display='none';await wait(350);
+  show(kind);await wait(1200);let p=capture();if(p)pattern.push(p);layer.style.display='none';await wait(350);
+  status.textContent='Cycle '+(i+1)+' / '+cycles+' captured.';
+ }
+ active=false;run.disabled=false;
+ if(black.length<2||pattern.length<2){status.textContent='Not enough valid camera frames. Try again.';return}
+ const paired=pattern.map((p,i)=>compare(black[i],p)).filter(Boolean),scores=paired.map(x=>x.mae),avg=scores.reduce((a,b)=>a+b,0)/scores.length;
+ const variance=scores.reduce((a,b)=>a+(b-avg)**2,0)/scores.length,cv=avg?Math.sqrt(variance)/avg:0;
+ const control=black.slice(1).map((b,i)=>compare(black[i],b)).filter(Boolean).map(x=>x.mae);
+ const controlAvg=control.length?control.reduce((a,b)=>a+b,0)/control.length:0;
+ const advantage=avg-controlAvg;
+ const verdict=advantage>0.02&&cv<0.35?'Repeatable response candidate — repeat independently and inspect the wall.':advantage>0?'Small response above black-control variation — evidence is inconclusive.':'No clear pattern-specific response above black-control variation.';
+ const record={at:new Date().toISOString(),pattern:kind,cycles,wall_distance_cm:Number($('s13Distance').value),pattern_scores:scores,black_control_scores:control,pattern_average:avg,control_average:controlAvg,repeatability_cv:cv,advantage,verdict};
+ try{const key='spai_stage13_verification_v1',all=JSON.parse(localStorage.getItem(key)||'[]');all.push(record);localStorage.setItem(key,JSON.stringify(all.slice(-40)))}catch(e){}
+ out.innerHTML='<b>'+verdict+'</b><br>Pattern vs black mean difference: '+(avg*100).toFixed(2)+'%<br>Black-to-black control difference: '+(controlAvg*100).toFixed(2)+'%<br>Excess over control: '+(advantage*100).toFixed(2)+' percentage points<br>Repeat variability (CV): '+(cv*100).toFixed(1)+'%<br>Cycle scores: '+scores.map(x=>(x*100).toFixed(2)+'%').join(', ')+'<br><br><span class="note">This is camera-frame statistics only. It does not prove projected image detail or focus.</span>';
+ status.textContent='Verification finished. Saved locally on this phone.';
+};
+stop.onclick=()=>{active=false;layer.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;start.disabled=false;run.disabled=true;stop.disabled=true;status.textContent='Camera stopped.'};
 })();
 
 render();
