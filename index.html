@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a></div></section>
 
 <section class="card" id="cinema"><div class="head"><h2>01 · Cinema player</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -86,6 +86,21 @@
 <div class="result" id="s10Report" aria-live="polite">Generate a pattern, then calculate its predicted diffraction.</div>
 <div class="result" id="s10Evidence">No Stage 10 experiment saved.</div>
 <div class="full-note"><b>Scientific boundary:</b> the coherent Fresnel calculation is an idealised scalar, monochromatic, mutually coherent model. The wavelength-averaged curve shows spectral sensitivity, but does not fully model the phone's extended, spatially incoherent, broadband LED/backlight, LCD aperture, colour filters, glass stack, angular emission or wall reflectance. A phone screen is amplitude/intensity modulated—not a phase SLM. This stage is a testable research engine, not proof of projection. A simulation cannot verify a moving wall image.</div></section>
+<section class="card" id="stage11"><div class="head"><h2>11 · Adaptive optical reconstruction lab</h2><span class="tag">CAMERA FEEDBACK</span></div>
+<p>Generate controlled screen patterns, display them on the phone, then capture the illuminated wall separately. The analyser measures the camera image and helps compare experiments; it does not assume that a wall image has been projected.</p>
+<div class="grid">
+<label class="field">Test pattern<select id="s11Type"><option value="stripes">Vertical black/white stripes</option><option value="checker">Checkerboard</option><option value="rings">Concentric rings</option><option value="gradient">Grey gradient</option><option value="target">Simple target bars</option></select></label>
+<label class="field">Pattern density<select id="s11Density"><option value="4">Wide</option><option value="8" selected>Medium</option><option value="16">Fine</option><option value="32">Very fine</option></select></label>
+<label class="field">Pattern contrast <input id="s11Contrast" type="range" min="20" max="100" value="100"></label>
+<label class="field">Camera observation target<select id="s11Scene"><option value="wall">Wall / test surface</option><option value="screen">Phone screen (diagnostic only)</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="s11Generate">Generate pattern</button><button class="secondary" id="s11Show">Show pattern full-screen</button><button class="secondary" id="s11Camera">Start camera</button><button class="secondary" id="s11Capture" disabled>Capture and analyse</button><button class="secondary" id="s11Stop" disabled>Stop camera</button><button class="secondary" id="s11Adapt">AI adjust next pattern</button><button class="secondary" id="s11Save">Save experiment</button></div>
+<canvas id="s11Pattern" width="720" height="480" style="width:100%;height:auto;background:#000;border-radius:12px;margin-top:12px"></canvas>
+<video id="s11Video" playsinline autoplay muted style="display:none;width:100%;max-height:360px;background:#000;border-radius:12px;margin-top:12px"></video>
+<canvas id="s11CaptureCanvas" width="320" height="240" style="display:none;width:100%;height:auto;border-radius:12px;margin-top:10px"></canvas>
+<div class="result" id="s11Report" aria-live="polite">Generate a pattern. Display it on the A06, then point the camera at the wall and capture an observation. For a same-phone test, switch between the pattern and camera; a second device can make observation easier.</div>
+<div class="result" id="s11History">No Stage 11 experiment saved yet.</div>
+<div class="full-note"><b>Important:</b> camera brightness and contrast describe the captured scene, including room light and wall texture. They are not projector brightness, optical focus, or proof of reconstructed video. The camera cannot simultaneously observe the wall while the same phone is showing a full-screen pattern unless another camera is used.</div></section>
 <section class="card" id="stage09"><div class="head"><h2>09 · AI screen-only projection invention lab</h2><span class="tag">NEW RESEARCH ENGINE</span></div>
 <p>Tests whether the stock phone display can create an enlarged wall image using software alone. It separates controllable display intensity, natural pixel diffraction and the phase/coherence requirements of holographic reconstruction.</p>
 <div class="grid">
@@ -345,6 +360,32 @@ function s10Sim(){
 $('s10Generate').onclick=s10MakePattern;$('s10Simulate').onclick=s10Sim;
 $('s10Download').onclick=()=>{if(!s10Last)s10MakePattern();try{const link=$('s10DownloadLink');link.href=s10PatternCanvas.toDataURL('image/png');link.style.display='inline-flex';link.textContent='Tap here to download PNG';$('s10Report').textContent='Your PNG is ready. On Samsung, tap the new “Tap here to download PNG” link below. If asked, allow the browser to download the image.';link.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){$('s10Report').textContent='Could not prepare the PNG: '+e.message;}};
 $('s10Log').onclick=()=>{if(!s10Last||!s10Last.ideal){$('s10Report').textContent='Generate a pattern and calculate diffraction before saving.';return;}const rec={date:new Date().toISOString(),stage:10,pattern:s10Last.type,period:s10Last.period,resolution:s10Last.n,pixelPitchMicrometres:s10Last.dx*1e6,wavelengthNm:s10Last.nm,distanceMetres:s10Last.z,observation:$('s10Observed').value,model:'ideal coherent scalar Fresnel plus illustrative 3-wavelength average'};const key='spai_stage10_experiments_v1';let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}rows.push(rec);localStorage.setItem(key,JSON.stringify(rows));$('s10Evidence').textContent='Saved '+rows.length+' Stage 10 experiment(s) on this phone. Latest: '+rec.pattern+' · '+rec.observation+' · '+new Date(rec.date).toLocaleString();};
+let s11Stream=null,s11Last=null,s11Observation=null;
+const s11Canvas=$('s11Pattern'),s11ctx=s11Canvas.getContext('2d');
+function s11Make(){
+ const type=$('s11Type').value,step=Number($('s11Density').value),c=Number($('s11Contrast').value)/100,w=s11Canvas.width,h=s11Canvas.height;
+ const im=s11ctx.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=128;
+  if(type==='stripes')v=(Math.floor(x/step)%2)?255:0;
+  else if(type==='checker')v=((Math.floor(x/step)+Math.floor(y/step))%2)?255:0;
+  else if(type==='rings'){const r=Math.hypot(x-w/2,y-h/2);v=(Math.floor(r/step)%2)?255:0;}
+  else if(type==='gradient')v=Math.round(x/(w-1)*255);
+  else v=(Math.floor(x/(step*2))%2===0&&Math.abs(y-h/2)<h*.22)?255:0;
+  v=Math.max(0,Math.min(255,Math.round(128+(v-128)*c)));
+  const i=(y*w+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;
+ }
+ s11ctx.putImageData(im,0,0);s11Last={type,step,contrast:Number($('s11Contrast').value),created:new Date().toISOString()};
+ $('s11Report').textContent='Pattern ready: '+type+', density '+step+', contrast '+s11Last.contrast+'%. Display it on the phone, then capture the wall separately.';
+}
+$('s11Generate').onclick=s11Make;
+$('s11Show').onclick=async()=>{if(!s11Last)s11Make();try{if(s11Canvas.requestFullscreen)await s11Canvas.requestFullscreen();else if(s11Canvas.webkitRequestFullscreen)s11Canvas.webkitRequestFullscreen();else $('s11Report').textContent='Fullscreen is not supported here. Open the generated pattern and zoom it to fill the display.';}catch(e){$('s11Report').textContent='Fullscreen was blocked. Use the browser menu or open the image/pattern in full-screen mode.';}};
+$('s11Camera').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and browser permission.');s11Stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});const v=$('s11Video');v.srcObject=s11Stream;v.style.display='block';await v.play();$('s11Capture').disabled=false;$('s11Stop').disabled=false;$('s11Report').textContent='Camera active. Aim at the wall/test surface. Keep distance, angle and lighting fixed between captures.';}catch(e){$('s11Report').textContent='Camera could not start: '+(e.message||e);}};
+$('s11Capture').onclick=()=>{const v=$('s11Video'),cv=$('s11CaptureCanvas');if(!v.videoWidth){$('s11Report').textContent='Wait for the camera preview, then capture again.';return;}const c=cv.getContext('2d');c.drawImage(v,0,0,cv.width,cv.height);cv.style.display='block';const d=c.getImageData(0,0,cv.width,cv.height).data;let sum=0,sum2=0,min=255,max=0,n=0;for(let i=0;i<d.length;i+=4){const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];sum+=l;sum2+=l*l;min=Math.min(min,l);max=Math.max(max,l);n++;}const mean=sum/n,sd=Math.sqrt(Math.max(0,sum2/n-mean*mean));s11Observation={mean:+mean.toFixed(1),contrast:+sd.toFixed(1),range:+(max-min).toFixed(1),scene:$('s11Scene').value,time:new Date().toISOString()};$('s11Report').innerHTML='<b>Camera observation captured</b><br>Mean brightness: '+s11Observation.mean+'/255<br>Pixel variation (standard deviation): '+s11Observation.contrast+'/255<br>Tonal range: '+s11Observation.range+'/255<br>Scene: '+s11Observation.scene+'<br><span class="note">These are camera-scene measurements, not projected-image measurements.</span>';};
+$('s11Stop').onclick=()=>{if(s11Stream)s11Stream.getTracks().forEach(t=>t.stop());s11Stream=null;$('s11Video').srcObject=null;$('s11Video').style.display='none';$('s11Capture').disabled=true;$('s11Stop').disabled=true;$('s11Report').textContent='Camera stopped. Last observation remains available for saving.';};
+$('s11Adapt').onclick=()=>{if(!s11Observation){$('s11Report').textContent='Capture a camera observation first. Then AI can suggest a controlled next pattern.';return;}const old=Number($('s11Density').value),next=s11Observation.contrast<12?Math.max(4,old/2):Math.min(32,old*2);$('s11Density').value=String(next);$('s11Contrast').value=s11Observation.mean<45?100:s11Observation.mean>210?65:85;s11Make();$('s11Report').textContent='AI experiment suggestion: density changed from '+old+' to '+next+' and contrast adjusted to '+$('s11Contrast').value+'%. This is a controlled next-test suggestion based on camera statistics, not proof of optical reconstruction.';};
+$('s11Save').onclick=()=>{if(!s11Last){$('s11Report').textContent='Generate a pattern before saving.';return;}const key='spai_stage11_experiments_v1';let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}const rec={stage:11,date:new Date().toISOString(),pattern:s11Last,observation:s11Observation};rows.push(rec);localStorage.setItem(key,JSON.stringify(rows));$('s11History').textContent='Saved '+rows.length+' Stage 11 experiment(s) on this phone. Latest: '+s11Last.type+' · '+(s11Observation?'camera captured':'no camera capture yet')+'.';};
+s11Make();
 function architectureReport(){
 const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
 if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
