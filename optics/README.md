@@ -1,8 +1,8 @@
 # Screen Projector AI — Computational Optics Research
 
-This folder contains a **Python research experiment**. It is not code that can run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
+This folder contains Python research experiments. They do not run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
 
-## 1. Run the lensless propagation experiment
+## 1. Lensless propagation experiment
 
 Install Python 3.11+ and dependencies:
 
@@ -10,51 +10,60 @@ Install Python 3.11+ and dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Choose a high-contrast PNG/JPEG test image and run:
+Run:
 
 ```bash
 python lensless_propagation.py test-pattern.png --distance 2 --screen-width-mm 70 --mode incoherent
 ```
 
-The output folder `lensless-results/` contains:
-- `propagated_intensity.png` — normalized simulated wall-plane pattern;
-- `propagation_report.json` — source assumptions, sampling and limitations.
+The `lensless-results/` folder contains a normalized simulated wall-plane image and a JSON report.
 
 Useful options:
-- `--distance 2` sets source-to-wall distance in metres.
-- `--screen-width-mm 70` sets the assumed active width represented by the square test image. Replace 70 with a measurement of the phone's active display width.
-- `--display-pixels 720` records the approximate number of physical pixels across that width. Replace it with the actual panel resolution across the measured width.
-- `--mode incoherent` averages independent random-phase realisations and is the better first approximation for an ordinary phone display.
-- `--mode coherent` shows an idealised coherent-source comparison.
-- `--wavelength-nm 550` selects a single assumed wavelength.
-- `--size 512` changes computational resolution; larger grids take longer.
+- `--distance 2`: source-to-wall distance in metres.
+- `--screen-width-mm 70`: assumed active display width represented by the square test image. Replace with a measurement.
+- `--display-pixels 720`: approximate physical pixels across that width. Replace with the panel's actual horizontal resolution.
+- `--mode incoherent`: averages random-phase realisations; the better first approximation for ordinary phone display pixels.
+- `--mode coherent`: idealised coherent-source comparison.
+- `--wavelength-nm 550`: assumed single wavelength.
+- `--size 512`: computational grid resolution.
 
-The model now separates the computational sample spacing from the estimated physical display pixel pitch. A scaled Fresnel transform calculates the corresponding wall-plane sampling and field of view. These are important corrections: treating a 70-micrometre physical pixel as the spacing of every computational sample would represent the wrong screen size.
+The model separates computational sample spacing from estimated physical display pixel pitch and uses a scaled Fresnel transform. Neither source mode proves that a sharp or bright wall image will form. Results are normalized, not absolute brightness predictions.
 
-## 2. What the two source modes mean
+## 2. Stage 11 — AI holographic pattern optimiser
 
-**Coherent** assumes a single idealised, zero-phase complex field. This is useful for studying a holographic-style upper-bound scenario, but it is not how a normal phone screen behaves.
+A Gerchberg–Saxton phase-retrieval prototype has been added:
 
-**Incoherent** gives each computational source sample an independent random phase, propagates the field, and averages the resulting intensities. This is a simplified approximation of mutually incoherent display pixels. It is not a measured Galaxy A06 model, and the finite number of random realisations introduces simulation noise.
+```bash
+python hologram_optimizer.py test-pattern.png --size 512 --iterations 150
+```
 
-Neither mode proves that a sharp or bright image will form on a wall. The output is normalized for visual comparison and is not an absolute brightness measurement.
+The `hologram-results/` folder contains:
+- `phase_pattern_for_phase_slm.png` — grayscale encoding of a calculated 0-to-2π phase map;
+- `simulated_reconstruction.png` — normalized simulated Fourier-plane reconstruction;
+- `target_image.png` — resized target;
+- `hologram_report.json` — algorithm, settings, error metric and hardware limitations.
+
+This is a **computational phase-pattern design experiment**. The algorithm iteratively adjusts a phase-only field to approximate a target intensity distribution in the Fourier plane. It is a first proof-of-algorithm, not a calibrated finite-distance holographic projector.
+
+**Critical:** the phase map is intended for an ideal calibrated phase spatial light modulator (SLM). Displaying the grayscale PNG on a normal Samsung LCD/OLED does not turn its brightness pixels into optical phase shifts and will not produce the simulated wall image. The Galaxy A06 is not a phase-only SLM. We must not claim otherwise.
+
+The current optimiser records wavelength and distance for experiment planning, but its basic Fourier-plane solver does not yet use them to calibrate physical pixel pitch or reconstruction scale. That is a required next refinement before hardware predictions.
 
 ## 3. Where Optiland fits
 
-Optiland is an optical-design and analysis framework for modelling candidate optical systems and evaluating quantities such as wavefront, PSF and MTF. It may help us compare optical or diffractive configurations. It does not turn a phone display into a projector. The current propagation script uses a transparent NumPy implementation rather than depending on a version-specific Optiland API. Any future integration must be checked against a documented Optiland example and this reference calculation.
+Optiland can help model candidate optical systems and evaluate quantities such as wavefront, PSF and MTF. It does not turn a phone display into a projector. The current scripts use transparent NumPy implementations rather than depending on a version-specific Optiland API. Any integration must be checked against documented examples and reference calculations.
 
 ## 4. Critical physical limitation
 
-A phone display is an extended, broadband intensity source. It does not independently set the optical phase of every pixel like a phase spatial-light-modulator (SLM). The incoherent model is a better starting approximation than assuming the whole screen is one coherent source, but it still needs measurements.
+A phone display is an extended, broadband intensity source. It does not independently set the optical phase of every pixel like a phase SLM. Software can calculate and optimise patterns, but cannot create optical gain, increase panel radiance, or violate conservation of radiance. Lensless/holographic image formation may require a physical amplitude/phase modulator or diffractive element. A static diffractive element also does not automatically provide arbitrary moving-video control.
 
-Software can calculate and optimize patterns; it cannot create optical gain, increase the panel's radiance, or violate conservation of radiance. Lensless or holographic image formation may require a physical amplitude/phase modulator or diffractive element. A static diffractive element also does not automatically provide arbitrary moving-video control.
+## 5. Validation and next work
 
-## 5. Validation plan
+1. Measure the A06 active display width and confirm its horizontal pixel resolution.
+2. Compare coherent and incoherent propagation simulations.
+3. Run the phase optimiser on a high-contrast target and inspect its reconstruction and error report.
+4. Refine the optimiser to model finite-distance propagation, physical modulator pixel pitch, phase quantisation and measured illumination.
+5. Compare predictions with optical measurements. A phone camera can provide qualitative images, but not calibrated radiance or coherence measurements.
+6. Only then decide whether a separate optical modulator or diffractive component is necessary.
 
-1. Measure the A06 active display width and confirm the horizontal pixel resolution.
-2. Run both modes using the same test image, distance and wavelength. Compare their simulated wall-plane patterns.
-3. Capture the actual display and wall setup at known distances. A phone camera can provide qualitative comparison, but not calibrated radiance or coherence measurements.
-4. Compare measured contrast, image correlation and illuminated area with simulation.
-5. Only then decide whether a separate optical modulator or diffractive component is necessary.
-
-Do not claim a working wall projector until a moving image has been physically observed and measured on a wall.
+The success criterion remains a moving video physically visible on a wall. No simulation or app screen alone counts as success.
