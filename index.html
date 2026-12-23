@@ -67,7 +67,22 @@
 <div class="result" id="hcReport" aria-live="polite">No hardware has been verified yet. The default values are placeholders, not measured Samsung specifications.</div>
 <p class="note">Pixel pitch, fill factor and phase levels must come from the modulator manufacturer’s datasheet or direct measurement. A phone’s screen resolution does not reveal its optical pixel pitch or phase capability.</p></section>
 
-<section class="card" id="aiLens"><div class="head"><h2>07 · AI computational lens designer</h2><span class="tag">DIFRACTIVE LENS PROTOTYPE</span></div>
+
+<section class="card" id="stage09"><div class="head"><h2>09 · AI screen-only projection invention lab</h2><span class="tag">NEW RESEARCH ENGINE</span></div>
+<p>Tests whether the stock phone display can create an enlarged wall image using software alone. It separates controllable display intensity, natural pixel diffraction and the phase/coherence requirements of holographic reconstruction.</p>
+<div class="grid">
+<label class="field">Active display width (mm)<input id="s9Width" type="number" min="20" max="200" step="0.1" value="68"></label>
+<label class="field">Horizontal display pixels<input id="s9Pixels" type="number" min="100" max="5000" value="720"></label>
+<label class="field">Phone-to-wall distance (cm)<input id="s9Distance" type="number" min="10" max="1000" value="200"></label>
+<label class="field">Desired wall image width (cm)<input id="s9Target" type="number" min="10" max="1000" value="100"></label>
+<label class="field">Test wavelength (nm)<select id="s9Wave"><option value="450">Blue · 450 nm</option><option value="532" selected>Green · 532 nm</option><option value="630">Red · 630 nm</option></select></label>
+<label class="field">Display light source<select id="s9Source"><option value="oled">OLED / self-emissive pixels</option><option value="lcd" selected>LCD with backlight</option><option value="unknown">Not confirmed</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="s9Run">Run AI physics assessment</button><button class="secondary" id="s9Plan">Generate next experiment</button></div>
+<div class="result" id="s9Report" aria-live="polite">Enter or confirm the display dimensions, then run the assessment. Default values are estimates, not measured Galaxy A06 specifications.</div>
+<div class="result" id="s9Experiment">The experiment plan will appear here.</div>
+<div class="full-note" style="margin-top:12px"><b>Important:</b> this research engine does not claim that software-only projection works. A normal phone display emits intensity-modulated, broadband light; its pixels do not provide independent phase control or coherent illumination. The engine is designed to identify a physically testable route without disguising a simulation as a real projection.</div></section>
+\n<section class="card" id="aiLens"><div class="head"><h2>07 · AI computational lens designer</h2><span class="tag">DIFRACTIVE LENS PROTOTYPE</span></div>
 <p>Design a Fresnel zone plate: a flat diffractive optical element whose alternating transparent and opaque rings can focus selected-wavelength light. The software calculates the ring geometry and creates a fabrication mask.</p>
 <div class="grid">
 <label class="field">Design wavelength (nm)<select id="clWavelength"><option value="450">450 · blue</option><option value="532" selected>532 · green</option><option value="633">633 · red</option></select></label>
@@ -239,7 +254,33 @@ function generateComputationalLens(){
 $('clGenerate').onclick=generateComputationalLens;
 $('clPng').onclick=()=>{if(!computationalLens)return;computationalLens.canvas.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='AI-Fresnel-zone-plate-mask.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);},'image/png');};
 $('clSvg').onclick=()=>{if(!computationalLens)return;const q=computationalLens,s=q.size,ap=q.aperture*1000,px=ap/s,lambda=q.lambda*1000,f=q.focal*1000,c=s/2;let paths=[];for(let n=0;n<=q.zones;n+=2){const r1=Math.sqrt(n*lambda*f+(n*lambda/2)*(n*lambda/2))/(q.aperture/2)*c;const r2=Math.sqrt((n+1)*lambda*f+((n+1)*lambda/2)*((n+1)*lambda/2))/(q.aperture/2)*c;if(r1>=c)break;const a=Math.min(r2,c),b=Math.max(0,r1);paths.push('<path fill="white" fill-rule="evenodd" d="M '+(c+a)+' '+c+' A '+a+' '+a+' 0 1 0 '+(c-a)+' '+c+' A '+a+' '+a+' 0 1 0 '+(c+a)+' '+c+' M '+(c+b)+' '+c+' A '+b+' '+b+' 0 1 1 '+(c-b)+' '+c+' A '+b+' '+b+' 0 1 1 '+(c+b)+' '+c+'"/>');}const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+ap+'mm" height="'+ap+'mm" viewBox="0 0 '+s+' '+s+'"><rect width="100%" height="100%" fill="black"/>'+paths.join('')+'</svg>';const b=new Blob([svg],{type:'image/svg+xml'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='AI-Fresnel-zone-plate-mask.svg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);};
-function architectureReport(){
+
+function runStage09(){
+ const width=Number($('s9Width').value),pixels=Number($('s9Pixels').value),distance=Number($('s9Distance').value),target=Number($('s9Target').value),lambda=Number($('s9Wave').value)*1e-9,source=$('s9Source').value;
+ if(!(width>0&&pixels>0&&distance>0&&target>0&&lambda>0)){ $('s9Report').textContent='Enter valid positive display and target dimensions.';return; }
+ const pitch=width/pixels,mag=(target*10)/width,angle=Math.atan((target/2)/distance)*180/Math.PI,ratio=lambda/(pitch*1e-3),angular=Math.asin(Math.min(1,ratio))*180/Math.PI;
+ const report=[];
+ report.push('<b>AI screen-only physics assessment</b>');
+ report.push('Estimated display pixel pitch: '+(pitch*1000).toFixed(1)+' µm (based on entered active width and pixel count).');
+ report.push('Required image magnification: '+mag.toFixed(1)+'×.');
+ report.push('Wall image half-angle: '+angle.toFixed(1)+'° at '+distance+' cm.');
+ report.push('Ideal pixel-grid first-order estimate: sinθ = λ/p = '+ratio.toFixed(5)+'.');
+ report.push('Approximate diffraction angle: '+angular.toFixed(3)+'° for an ideal periodic pixel grid.');
+ report.push('<br><b>AI verdict: SOFTWARE-ONLY WALL PROJECTION NOT ESTABLISHED</b>');
+ report.push('The pixel grid may produce weak diffraction, but its natural diffraction orders are not independently programmable focal points. Changing video pixels changes brightness, not the optical phase of emitted light.');
+ report.push('A stock '+(source==='oled'?'OLED':source==='lcd'?'LCD/backlight':'unverified')+' display does not provide independent phase control or a controllable wavefront. This calculation therefore cannot establish a sharp enlarged wall image.');
+ report.push('<br><b>Research hypothesis worth testing</b>');
+ report.push('Can carefully designed amplitude patterns displayed on the existing screen create a stable, useful near-field diffraction pattern under the phone display’s actual broadband illumination? This is unproven and may produce only blur or light spill.');
+ report.push('<br><span class="note">The result depends on entered dimensions and an ideal grating approximation. It does not predict usable image quality, brightness or video reconstruction. No physical wall projection has been verified.</span>');
+ $('s9Report').innerHTML=report.join('<br>');
+ window.stage09Data={width,pixels,distance,target,lambda,source,pitch,mag,angle,angular};
+}
+function planStage09(){
+ if(!window.stage09Data)runStage09();const q=window.stage09Data;if(!q)return;
+ $('s9Experiment').innerHTML='<b>Next controlled experiment — existing phone only</b><ol><li>Use a dark room and matte white wall; set phone brightness to maximum.</li><li>At a fixed distance, display full-white, black, one-pixel stripes and wider stripes.</li><li>Record whether the wall shows a stable spatial pattern or only diffuse glow.</li><li>Repeat with red, green and blue full-screen fields if available.</li><li>Keep distance and camera exposure fixed when comparing observations.</li></ol><b>Pass condition:</b> a stable, recognisable pattern must repeat at the same geometry and be distinguishable from scattered light. A pattern test alone does not prove moving-video projection.<br>Estimated pixel pitch for this setup: '+(q.pitch*1000).toFixed(1)+' µm.';
+}
+$('s9Run').onclick=runStage09;$('s9Plan').onclick=planStage09;
+\nfunction architectureReport(){
 const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
 if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
 let chosen=route,headline='',verdict='',needs=[],limits=[];
