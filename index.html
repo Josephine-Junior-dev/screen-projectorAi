@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a><a href="#stage14">14 · Spatial signature</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>Choose a video, prepare the phone display, test the wall, and keep every observation together. No stage navigation and no file exporting between experiments.</p><div class="bar"><a href="#cinema">1 · Cinema</a><a href="#walltest">2 · Wall test</a><a href="#optics">3 · Optical design</a><a href="#evidence">4 · Results</a><a href="#stage10">10 · Pixel diffraction</a><a href="#stage11">11 · Adaptive lab</a><a href="#stage12">12 · AI search</a><a href="#stage13">13 · Verification</a><a href="#stage14">14 · Spatial signature</a><a href="#stage15">15 · Shape transfer</a></div></section>
 
 <section class="card" id="cinema"><div class="head"><h2>01 · Cinema player</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -174,6 +174,20 @@
 <p class="note">The app displays a 4×4 coarse binary code, its inverse, a shuffled control and black. It samples a 4×4 grid from the selfie-camera image and searches rotations/mirrors for the strongest correlation. A positive spatial match would be a research lead only—not proof of a focused, bright or recognisable wall image. Camera mirroring, wall framing, reflections, exposure and screen light leakage can affect the score. Inspect the wall directly.</p>
 <div id="s14Layer" style="display:none;position:fixed;inset:0;z-index:99999;background:#000;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);touch-action:none"></div>
 <video id="s14Video" autoplay muted playsinline style="position:fixed;width:2px;height:2px;left:-20px;top:-20px;opacity:.01"></video>
+</section>
+
+<section class="card" id="stage15"><div class="head"><h2>15 · AI simple-shape transfer test</h2><span class="tag">SINGLE-PHONE CONTROLLED TEST</span></div>
+<p>This test asks a simpler question: does the camera detect the spatial arrangement of a large displayed shape, rather than only a general brightness change? Keep the phone fixed, aim the selfie camera at the same matte wall region, and keep room lighting unchanged.</p>
+<div class="grid">
+<label class="field">Repeat cycles<select id="s15Cycles"><option value="2">2 cycles</option><option value="3" selected>3 cycles</option><option value="5">5 cycles</option></select></label>
+<label class="field">Phone-to-wall distance (cm)<input id="s15Distance" type="number" min="20" max="1000" value="100"></label>
+</div>
+<div class="actions"><button class="primary" id="s15Start">Start front camera</button><button class="primary" id="s15Run" disabled>Run four-shape test</button><button class="secondary" id="s15Stop" disabled>Stop camera</button></div>
+<div id="s15Status" class="result" style="margin-top:12px">Start the front camera and frame the same wall area.</div>
+<div id="s15Results" class="result" style="margin-top:10px">No shape-transfer results yet.</div>
+<p class="note">The phone displays a black control, then a large square, circle, vertical bar and horizontal bar. The front camera samples a coarse 16×16 brightness map and compares it with each shape template. This is exploratory: perspective, camera mirroring, auto-exposure, reflections and screen leakage can alter correlations. A score does not prove a focused projection; inspect the wall directly for each shape.</p>
+<div id="s15Layer" style="display:none;position:fixed;inset:0;z-index:100001;background:#000;touch-action:none"><canvas id="s15Canvas" width="720" height="1280" style="width:100%;height:100%;object-fit:contain;display:block"></canvas><button id="s15Exit" style="position:absolute;right:12px;top:12px;padding:12px 16px;background:#fff;color:#000;border:0;border-radius:9px;font-weight:800">EXIT TEST</button></div>
+<video id="s15Video" autoplay muted playsinline style="position:fixed;width:2px;height:2px;left:-30px;top:-30px;opacity:.01"></video>
 </section>
 </main>
 
@@ -651,6 +665,64 @@ $('s14Run').onclick=async()=>{
  status.textContent='Spatial test finished. Record saved locally on this phone.';
 };
 $('s14Stop').onclick=()=>{running=false;layer.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('s14Start').disabled=false;$('s14Run').disabled=true;$('s14Stop').disabled=true;status.textContent='Camera stopped.'};
+})();
+</script>
+
+<script>
+(()=> {
+const $=id=>document.getElementById(id), video=$('s15Video'), layer=$('s15Layer'), canvas=$('s15Canvas'), status=$('s15Status'), out=$('s15Results');
+if(!video||!layer)return;
+let stream=null,running=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const names=['white square','white circle','vertical white bar','horizontal white bar'];
+function show(kind){
+ const x=canvas.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,720,1280);
+ if(kind!=='black'){x.fillStyle='#fff';if(kind==='square')x.fillRect(180,380,360,360);
+ if(kind==='circle'){x.beginPath();x.arc(360,640,210,0,Math.PI*2);x.fill()}
+ if(kind==='vbar')x.fillRect(300,260,120,760);
+ if(kind==='hbar')x.fillRect(80,580,560,120)}
+ layer.style.display='block';
+}
+function sample(){
+ const c=document.createElement('canvas');c.width=160;c.height=160;const x=c.getContext('2d',{willReadFrequently:true});
+ try{x.drawImage(video,0,0,160,160);const d=x.getImageData(0,0,160,160).data,a=[];
+ for(let gy=0;gy<16;gy++)for(let gx=0;gx<16;gx++){let sum=0,n=0;for(let y=gy*10;y<(gy+1)*10;y+=2)for(let xx=gx*10;xx<(gx+1)*10;xx+=2){const i=(y*160+xx)*4;sum=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}a.push(sum/n)}
+ return a}catch(e){return null}
+}
+function template(kind){
+ const c=document.createElement('canvas');c.width=160;c.height=160;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,160,160);x.fillStyle='#fff';
+ if(kind==='square')x.fillRect(40,47,80,45);
+ if(kind==='circle'){x.beginPath();x.ellipse(80,80,47,47,0,0,Math.PI*2);x.fill()}
+ if(kind==='vbar')x.fillRect(67,32,26,96);
+ if(kind==='hbar')x.fillRect(16,72,128,16);
+ const d=x.getImageData(0,0,160,160).data,a=[];for(let gy=0;gy<16;gy++)for(let gx=0;gx<16;gx++){let sum=0,n=0;for(let y=gy*10;y<(gy+1)*10;y+=2)for(let xx=gx*10;xx<(gx+1)*10;xx+=2){sum+=d[(y*160+xx)*4];n++}a.push(sum/n)}
+ return a;
+}
+function corr(a,b){if(!a||!b)return 0;const ma=a.reduce((p,v)=>p+v,0)/a.length,mb=b.reduce((p,v)=>p+v,0)/b.length;let n=0,da=0,db=0;for(let i=0;i<a.length;i++){const u=a[i]-ma,v=b[i]-mb;n+=u*v;da+=u*u;db+=v*v}return da&&db?n/Math.sqrt(da*db):0}
+function best(a,b){let m=-1;for(let flip=0;flip<2;flip++)for(let rot=0;rot<4;rot++){const t=Array(256);for(let y=0;y<16;y++)for(let x=0;x<16;x++){let xx=flip?15-x:x,yy=y;for(let k=0;k<rot;k++){const z=xx;xx=15-yy;yy=z}t[y*16+x]=b[yy*16+xx]}m=Math.max(m,corr(a,t))}return m}
+$('s15Start').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}}});video.srcObject=stream;await video.play();await wait(700);$('s15Start').disabled=true;$('s15Run').disabled=false;$('s15Stop').disabled=false;status.textContent='Front camera ready. Keep phone and wall still.'}catch(e){status.textContent='Camera error: '+e.message+'. Allow camera permission and use HTTPS.'}};
+$('s15Run').onclick=async()=>{
+ if(running||!stream)return;running=true;$('s15Run').disabled=true;
+ const cycles=Number($('s15Cycles').value),kinds=['square','circle','vbar','hbar'],scores={square:[],circle:[],vbar:[],hbar:[]},controls=[];
+ for(let n=0;n<cycles&&running;n++){
+ show('black');await wait(1100);const black=sample();layer.style.display='none';await wait(250);if(black)controls.push(black);
+ for(let j=0;j<kinds.length&&running;j++){const kind=kinds[j];show(kind);await wait(1300);const frame=sample();layer.style.display='none';await wait(250);if(frame)scores[kind].push(best(frame,template(kind)));status.textContent='Cycle '+(n+1)+'/'+cycles+' · '+names[j]+' measured.'}
+ }
+ running=false;$('s15Run').disabled=false;layer.style.display='none';
+ if(!controls.length){status.textContent='No valid frames. Check camera permission and retry.';return}
+ const avg=a=>a.length?a.reduce((p,v)=>p+v,0)/a.length:0;
+ const rows=kinds.map((k,i)=>({name:names[i],score:avg(scores[k]),values:scores[k]}));
+ const blackMean=avg(controls.map((f,i)=>corr(f,controls[(i+1)%controls.length])));
+ const strongest=Math.max(...rows.map(r=>r.score));
+ const candidate=rows.filter(r=>r.score>0.35).length>0;
+ const verdict=candidate?'Some shape-template correlations are elevated. Repeat with changed shapes and independently verify visible wall detail.':'No strong shape-template match detected in this run.';
+ const record={at:new Date().toISOString(),cycles,distance_cm:Number($('s15Distance').value),shape_correlations:rows,black_control_correlation:blackMean,verdict};
+ try{const key='spai_stage15_shape_v1',all=JSON.parse(localStorage.getItem(key)||'[]');all.push(record);localStorage.setItem(key,JSON.stringify(all.slice(-40)))}catch(e){}
+ out.innerHTML='<b>'+verdict+'</b><br>'+rows.map(r=>r.name+': '+r.score.toFixed(3)+' (cycles '+r.values.map(v=>v.toFixed(3)).join(', ')+')').join('<br>')+'<br>Black-control repeat correlation: '+blackMean.toFixed(3)+'<br><br><span class="note">A correlation is not evidence of a projected shape unless it exceeds controls, repeats with independent patterns, and the shape is visibly present on the wall.</span>';
+ status.textContent='Shape test finished. Results saved locally on this phone.';
+};
+$('s15Exit').onclick=()=>{running=false;layer.style.display='none';status.textContent='Test exited.'};
+$('s15Stop').onclick=()=>{running=false;layer.style.display='none';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('s15Start').disabled=false;$('s15Run').disabled=true;$('s15Stop').disabled=true;status.textContent='Camera stopped.'};
 })();
 </script>
 </body></html>
