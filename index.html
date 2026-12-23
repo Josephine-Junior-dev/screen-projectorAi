@@ -9,8 +9,25 @@
 <body>
 <header class="topbar"><a class="brand" href="#"><span class="brand-icon">▶</span><span>SCREEN<span class="accent">PROJECTOR</span><small>AI CINEMA</small></span></a><span class="status"><i></i> READY</span></header>
 <main>
-<section class="panel" style="margin:18px 0;border:1px solid #42658d"><div class="section-head"><div><span class="eyebrow">LATEST HARDWARE EXPERIMENT · STAGE 16</span><h2>A06 Wall Feasibility Test</h2></div><span class="pill">TEST NOW</span></div><p>Run the screen-to-wall experiment on your Galaxy A06. Display test patterns, record distance and observations, and export your results.</p><a href="#stage16" class="primary" style="display:inline-block;text-decoration:none;padding:12px 18px;border-radius:10px">Open Stage 16 Test →</a></section>
-<section class="panel" style="margin:18px 0;border:1px solid #42658d"><div class="section-head"><div><span class="eyebrow">ENGINEERING RESEARCH · STAGE 17</span><h2>Optical Evidence Analyzer</h2></div><span class="pill">ANALYZE RESULTS</span></div><p>Import Stage 16 test records, compare wall observations at different distances and get an evidence-based next experiment.</p><a href="stage17.html" class="primary" style="display:inline-block;text-decoration:none;padding:12px 18px;border-radius:10px">Open Stage 17 Analyzer →</a></section>
+<section class="panel" id="unified-engine" style="margin:18px 0;border:2px solid #52c7a5;background:linear-gradient(145deg,#101f2d,#0b1422)">
+<div class="section-head"><div><span class="eyebrow">ONE INTEGRATED ENGINE · STAGES 8–27</span><h2>Screen-to-Wall Projector Engine</h2></div><span class="pill" id="unified-status">AWAITING TESTS</span></div>
+<p>All browser experiments now feed one evidence record and one combined assessment. The earlier optical calculations, video tests, camera measurements, lens design and lensless tests are treated as parts of the same investigation—not separate projects.</p>
+<div class="optical-grid">
+<div class="optics-output"><b id="unified-count">0</b><span>Combined saved records</span></div>
+<div class="optics-output"><b id="unified-distances">0</b><span>Wall distances tested</span></div>
+<div class="optics-output"><b id="unified-lens">Not tested</b><span>Physical optical setup</span></div>
+</div>
+<div class="optics-output" id="unified-verdict" style="margin:12px 0"><b>Final outcome: not yet established</b><span>Run the no-lens wall test and the moving-video visibility test. Save what you actually see.</span></div>
+<div class="optical-grid">
+<a class="primary" href="#stage27" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px">1. Test without a lens</a>
+<a class="primary" href="#stage18" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px">2. Test moving video</a>
+<a class="secondary" href="#stage22" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px">3. Record physical optics</a>
+<a class="secondary" href="#stage17" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px">View combined evidence</a>
+</div>
+<p class="note" style="margin-top:12px">Important: stages 8–14 are computational research models; stages 16–27 are browser-based experiments and calculations. A saved observation is user-reported evidence, not independent proof. The standard Galaxy A06 LCD cannot be made into a focusing or phase-modulating optical system by software alone.</p>
+</section>
+<details id="engineering-modules" style="margin:14px 0 22px">
+<summary class="panel" style="cursor:pointer;padding:16px;font-weight:700">Open integrated experiment controls (Stages 16–27) ▾</summary>
 <section class="panel" id="stage16" style="margin:18px 0;border:2px solid #4d83bd">
 <div class="section-head"><div><span class="eyebrow">LIVE IN THE MAIN APP · STAGE 16</span><h2>A06 Wall Feasibility Test</h2></div><span class="pill">RUN TEST</span></div>
 <p>Test whether your Galaxy A06 creates a recognisable pattern on a wall. This test is built directly into this page—no separate Stage 16 link is needed.</p>
@@ -184,6 +201,7 @@
 <p class="note">Important: A bright patch or glow is not projection. A positive report should be repeated with a different pattern and distance before drawing conclusions. The Galaxy A06 display is not a phase-only holographic modulator.</p>
 </section>
 
+</details>
 <section class="hero">
 <div class="eyebrow">YOUR PERSONAL CINEMA</div>
 <h1>Make every screen<br><span class="gradient">feel like a cinema.</span></h1>
@@ -296,4 +314,46 @@ window.addEventListener('pagehide',stop);
 
 <script>(()=>{const $=id=>document.getElementById(id);if(!$('s27show'))return;let active=false;function show(){const box=$('s27testview'),kind=$('s27pattern').value;box.style.display='flex';box.style.background=kind==='white'?'white':'repeating-conic-gradient(#000 0% 25%,#fff 0% 50%) 50%/36px 36px';$('s27testlabel').textContent=kind==='bars'?'||||||||||||':kind==='video'?'MOVING TEST':'SCREEN TEST';if(kind==='bars')box.style.background='repeating-linear-gradient(90deg,#000 0 12px,#fff 12px 24px)';if(kind==='video'){box.style.background='linear-gradient(90deg,#111 0 25%,#fff 25% 50%,#111 50% 75%,#fff 75%)';box.animate([{backgroundPosition:'0 0'},{backgroundPosition:'160px 0'}],{duration:900,iterations:Infinity});}active=true;}function stop(){ $('s27testview').style.display='none';active=false;}$('s27show').onclick=show;$('s27stop').onclick=stop;$('s27pattern').onchange=()=>{if(active)show();};$('s27save').onclick=()=>{const d=+$('s27distance').value,b=+$('s27brightness').value;if(!(d>=5&&d<=500&&b>=1&&b<=100)){ $('s27result').innerHTML='<b>Check measurements</b><span>Enter a distance from 5 to 500 cm and brightness from 1 to 100%.</span>';return;}const obs=$('s27observation').value,rec={stage:27,experiment:'Direct screen-to-wall lensless physical test',created_at:new Date().toISOString(),device:'Samsung Galaxy A06',lens_used:false,distance_cm:d,screen_brightness_percent:b,room_condition:$('s27room').value,phone_test_pattern:$('s27pattern').value,observed_result:obs,notes:$('s27notes').value,limitation:'Manual observation only. A glow or light spill is not evidence of a focused enlarged image; no optical phase control is available from the standard LCD.'};let rows=[];try{rows=JSON.parse(localStorage.getItem('spai_stage16_records')||'[]')}catch(e){}rows.push(rec);localStorage.setItem('spai_stage16_records',JSON.stringify(rows));if(window.renderStage17)window.renderStage17();const verdict=obs==='motion'||obs==='recognisable'?'You reported a recognisable pattern. Repeat with another pattern and distance; verify that the wall image is spatially resolved and not direct light spill.':obs==='glow'||obs==='faint'?'The observation indicates light spill, not a demonstrated focused projection.':'No recognisable wall image has been demonstrated in this test.';$('s27result').innerHTML='<b>Stage 27 saved</b><span>'+verdict+'</span><span>Record stored on this phone and shared automatically with Stage 17.</span>';};})();</script>
 
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const read=()=>{try{const x=JSON.parse(localStorage.getItem('spai_stage16_records')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+ const refresh=()=>{
+  const rows=read(), distances=[...new Set(rows.map(x=>Number(x.distance_cm)).filter(x=>Number.isFinite(x)&&x>0))];
+  const lensRows=rows.filter(x=>Number(x.stage)===22);
+  const lensUsed=lensRows.some(x=>x.setup==='lens'||x.setup==='other');
+  const noLens=lensRows.some(x=>x.setup==='no-lens')||rows.some(x=>Number(x.stage)===27&&x.lens_used===false);
+  $('unified-count').textContent=rows.length;
+  $('unified-distances').textContent=distances.length;
+  $('unified-lens').textContent=lensUsed?'Optic tested':noLens?'No-lens tested':'Not tested';
+  let title='Final outcome: not yet established';
+  let detail='Run the direct no-lens test and moving-video test. Save observations at more than one distance.';
+  let status='AWAITING TESTS';
+  const positives=rows.filter(x=>['motion','recognisable-motion','recognisable','recognisable-static'].includes(String(x.observed_result||'')));
+  const glow=rows.some(x=>['glow','glow-only','faint','faint-pattern'].includes(String(x.observed_result||'')));
+  if(positives.length){
+    title='Promising observation reported — physical projection is not yet verified';
+    detail='At least one test record reports a recognisable pattern or motion. Repeat with a different pattern, distance and brightness, then confirm that the image is genuinely formed on the wall—not direct light spill. The app cannot independently verify what the camera or eye saw.';
+    status='REPEAT REQUIRED';
+  } else if(glow){
+    title='Current outcome: light spill only; no resolved wall image recorded';
+    detail='The saved observations report glow or a faint pattern, not a clearly resolved image. The phone display alone does not focus its light into an enlarged picture. A physical optical or wavefront-control component would be needed.';
+    status='NO IMAGE DEMONSTRATED';
+  }
+  const s27=rows.filter(x=>Number(x.stage)===27).slice(-1)[0];
+  if(s27 && !['motion','recognisable'].includes(String(s27.observed_result||'')) && !positives.length){
+    title='Lensless outcome: no recognisable image reported';
+    detail='The latest direct screen-to-wall test did not record recognisable motion or a pattern. This is consistent with the Galaxy A06 LCD spreading light rather than forming a focused enlarged image.';
+    status='LENSLESS NOT DEMONSTRATED';
+  }
+  $('unified-verdict').innerHTML='<b>'+title+'</b><span>'+detail+'</span>';
+  $('unified-status').textContent=status;
+ };
+ const original=window.renderStage17;
+ if(typeof original==='function') window.renderStage17=function(){original();refresh()};
+ window.addEventListener('storage',refresh);
+ document.addEventListener('DOMContentLoaded',refresh);
+ refresh();
+})();
+</script>
 </body></html>
