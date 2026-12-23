@@ -3,3 +3,4 @@ Pillow>=10.0
 matplotlib>=3.8
 # Optional advanced optical-design environment:
 optiland>=0.7
+opencv-python-headless>=4.9
