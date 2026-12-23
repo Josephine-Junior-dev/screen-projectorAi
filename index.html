@@ -26,7 +26,21 @@
 
 <div class="grid"><label class="field">Video image size <input id="wallzoom" type="range" min="50" max="200" value="100"><span id="zoomval">100%</span></label><label class="field">Video contrast <input id="wallcontrast" type="range" min="50" max="200" value="100"><span id="contrastval">100%</span></label></div>
 <div class="actions"><button class="primary" id="wallplay">Show and play video in wall display</button><button class="secondary" id="wallpause">Pause wall video</button><button class="secondary" id="wallfull">Fullscreen wall display</button></div>
-<div class="actions"><button class="primary" id="aiPrepare">AI prepare video</button><button class="secondary" id="projectionMode">Start projection mode</button></div><div class="result" id="aiReport">Choose a video, then let the optimiser analyse a frame and prepare it for an optical setup.</div><p class="note">Automatic video preparation improves the displayed source only. A physical focusing optic is still required to form an enlarged wall image.</p>
+<div class="actions"><button class="primary" id="aiPrepare">AI prepare video</button><button class="secondary" id="projectionMode">Start projection mode</button></div><div class="result" id="aiReport">Choose a video, then let the optimiser analyse a frame and prepare it for an optical setup.</div>
+<div class="card" id="videoEngine" style="margin-top:14px;background:#0a1727">
+<div class="head"><h2>AI video analysis & enhancement</h2><span class="tag">ENGINE · 01–03</span></div>
+<p>Analyse real frames from your selected video, estimate image quality and motion, then apply adjustable enhancement to both the player and wall-display video.</p>
+<div class="metrics"><div class="metric"><b id="veBrightness">—</b><small>Mean brightness /255</small></div><div class="metric"><b id="veContrast">—</b><small>Tonal range /255</small></div><div class="metric"><b id="veEdges">—</b><small>Edge detail index</small></div><div class="metric"><b id="veMotion">—</b><small>Frame change</small></div><div class="metric"><b id="veResolution">—</b><small>Source resolution</small></div><div class="metric"><b id="veScene">Waiting</b><small>AI scene estimate</small></div></div>
+<div class="actions"><button class="primary" id="veAnalyse">Analyse video & auto-enhance</button><button class="secondary" id="veReset">Reset enhancement</button></div>
+<div class="grid" style="margin-top:12px">
+<label class="field">Brightness <input id="veBright" type="range" min="70" max="180" value="110"><span id="veBrightVal">110%</span></label>
+<label class="field">Contrast <input id="veCont" type="range" min="70" max="180" value="120"><span id="veContVal">120%</span></label>
+<label class="field">Saturation <input id="veSat" type="range" min="0" max="180" value="110"><span id="veSatVal">110%</span></label>
+<label class="field">Sharpness <input id="veSharp" type="range" min="0" max="100" value="0"><span id="veSharpVal">0% · browser-safe</span></label>
+</div>
+<div class="result" id="veReport">Load a video first. The engine will sample frames locally on this phone; your video is not uploaded.</div>
+<p class="note">Brightness, contrast and saturation are applied as live display filters. The sharpness control is reserved for a future pixel-processing implementation and does not claim to sharpen the source yet. Analysis is a heuristic, not a trained AI model. No physical wall projection is implied.</p>
+</div><p class="note">Automatic video preparation improves the displayed source only. A physical focusing optic is still required to form an enlarged wall image.</p>
 <p class="note">This displays the video on the phone screen for a controlled visibility test. It does not send light to the wall or create optical projection. For a fair test, use the same video and brightness at each distance.</p>
 <div class="head" style="margin-top:18px"><h2 style="font-size:16px">AI-assisted surface scan</h2><span class="tag">CAMERA RESEARCH</span></div>
 <p>Use the FRONT camera (selfie camera) while the display faces the wall. It points in the same direction as the screen, allowing this one phone to observe the wall. Keep the camera running while testing.</p>
@@ -748,5 +762,48 @@ $('s15Stop').onclick=()=>{running=false;layer.style.display='none';if(stream)str
 
 /* Stage 17: wall photograph evidence analyser */
 (()=>{const $=id=>document.getElementById(id),file=$('s17File'),run=$('s17Analyse'),save=$('s17Save'),cv=$('s17Canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),out=$('s17Report');let img=null,last=null;file.onchange=()=>{const f=file.files&&file.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;run.disabled=false;save.disabled=true;out.textContent='Photo loaded: '+im.naturalWidth+' × '+im.naturalHeight+'. Tap Analyse photograph.';URL.revokeObjectURL(u)};im.onerror=()=>{out.textContent='Could not read this image.';URL.revokeObjectURL(u)};im.src=u};run.onclick=()=>{if(!img)return;const w=640,h=480;cv.width=w;cv.height=h;const sc=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc,ox=(w-dw)/2,oy=(h-dh)/2;ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);ctx.drawImage(img,ox,oy,dw,dh);cv.style.display='block';const d=ctx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);let sum=0,sq=0,edge=0,nedge=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,v=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];g[y*w+x]=v;sum+=v;sq+=v*v}const mean=sum/(w*h),sd=Math.sqrt(Math.max(0,sq/(w*h)-mean*mean)),grid=[];for(let gy=0;gy<6;gy++)for(let gx=0;gx<8;gx++){let a=0,n=0;for(let y=Math.floor(gy*h/6);y<Math.floor((gy+1)*h/6);y++)for(let x=Math.floor(gx*w/8);x<Math.floor((gx+1)*w/8);x++){a+=g[y*w+x];n++}grid.push(a/n)}for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){edge+=Math.hypot(g[y*w+x+1]-g[y*w+x-1],g[(y+1)*w+x]-g[(y-1)*w+x]);nedge++}const spread=Math.max(...grid)-Math.min(...grid);ctx.strokeStyle='rgba(0,220,255,.85)';for(let x=1;x<8;x++){ctx.beginPath();ctx.moveTo(x*w/8,0);ctx.lineTo(x*w/8,h);ctx.stroke()}for(let y=1;y<6;y++){ctx.beginPath();ctx.moveTo(0,y*h/6);ctx.lineTo(w,y*h/6);ctx.stroke()}last={at:new Date().toISOString(),width:img.naturalWidth,height:img.naturalHeight,mean:+mean.toFixed(2),variation:+sd.toFixed(2),edge_index:+(edge/nedge).toFixed(2),grid_spread:+spread.toFixed(2),grid:grid.map(v=>+v.toFixed(1))};out.innerHTML='<b>Photograph analysed</b><br>Mean brightness: '+last.mean+'/255<br>Pixel variation: '+last.variation+'/255<br>Edge-detail index: '+last.edge_index+'<br>Brightness spread across 8 × 6 regions: '+last.grid_spread+'<br><br><b>Region brightness</b><br>'+grid.map(v=>v.toFixed(0)).join(' · ')+'<br><br><span class="note">These values describe the photograph, not a verified projected image. Compare pattern-on and black-screen photos under matched conditions.</span>';save.disabled=false};save.onclick=()=>{if(!last)return;try{const k='spai_stage17_wall_photos_v1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(last);localStorage.setItem(k,JSON.stringify(a.slice(-50)));out.innerHTML+='<br><b>Saved locally.</b> Total analyses: '+a.length}catch(e){out.textContent='Save failed: '+e.message}}})();
+</script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id),v=$('video'),wv=$('wallvideo');
+if(!v||!$('veAnalyse'))return;
+let filters={b:110,c:120,s:110};
+function apply(){const f='brightness('+filters.b+'%) contrast('+filters.c+'%) saturate('+filters.s+'%)';[v,wv].forEach(el=>{if(el)el.style.filter=f});}
+function sync(id,val,key){$(id).oninput=e=>{filters[key]=Number(e.target.value);$(val).textContent=e.target.value+'%';apply()}}
+sync('veBright','veBrightVal','b');sync('veCont','veContVal','c');sync('veSat','veSatVal','s');
+$('veSharp').oninput=e=>$('veSharpVal').textContent=e.target.value+'% · not applied';
+function frame(){
+ const c=document.createElement('canvas');c.width=160;c.height=90;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.drawImage(v,0,0,160,90);const d=x.getImageData(0,0,160,90).data;
+ const lum=new Float32Array(160*90);let sum=0,min=255,max=0,sat=0;
+ for(let i=0,p=0;i<d.length;i+=4,p++){const r=d[i],g=d[i+1],b=d[i+2],y=.2126*r+.7152*g+.0722*b;lum[p]=y;sum+=y;min=Math.min(min,y);max=Math.max(max,y);sat+=Math.max(r,g,b)-Math.min(r,g,b);}
+ let edges=0,n=0;for(let y=1;y<89;y++)for(let xx=1;xx<159;xx++){const p=y*160+xx;edges+=Math.abs(lum[p+1]-lum[p-1])+Math.abs(lum[p+160]-lum[p-160]);n+=2;}
+ return {mean:sum/lum.length,range:max-min,edge:edges/(n*255),sat:sat/lum.length,lum};
+}
+function motion(a,b){let z=0;for(let i=0;i<a.lum.length;i++)z+=Math.abs(a.lum[i]-b.lum[i]);return z/a.lum.length;}
+$('veAnalyse').onclick=async()=>{
+ if(!v.src||!v.videoWidth){$('veReport').textContent='Choose a video and start playback, then run analysis.';return}
+ const btn=$('veAnalyse');btn.disabled=true;$('veReport').textContent='Sampling video frames…';
+ try{
+ const wasPaused=v.paused,old=v.currentTime;
+ const a=frame();let b=a;
+ if(v.duration>1){const t=Math.min(Math.max(old+.8,0),Math.max(0,v.duration-.1));if(!wasPaused){await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;resolve()};const timer=setTimeout(finish,1100);const tick=()=>{if(v.currentTime>=t-.08){clearTimeout(timer);finish()}else requestAnimationFrame(tick)};v.currentTime=t;tick()});b=frame();}}
+ if(wasPaused&&Number.isFinite(old))v.currentTime=old;
+ const m=motion(a,b),mean=(a.mean+b.mean)/2,range=(a.range+b.range)/2,edge=(a.edge+b.edge)/2;
+ let scene=mean<65?'Dark footage':mean>190?'Bright footage':range<75?'Low-contrast footage':'Balanced footage';
+ const bright=Math.max(85,Math.min(150,Math.round(mean<75?135:mean<110?120:mean>190?90:105)));
+ const contrast=Math.max(90,Math.min(155,Math.round(range<90?145:range<150?125:110)));
+ const saturation=Math.max(85,Math.min(140,Math.round(a.sat<35?125:105)));
+ filters={b:bright,c:contrast,s:saturation};
+ for(const [id,val,key] of [['veBright','veBrightVal','b'],['veCont','veContVal','c'],['veSat','veSatVal','s']]){$(id).value=filters[key];$(val).textContent=filters[key]+'%'}
+ apply();
+ $('veBrightness').textContent=mean.toFixed(1);$('veContrast').textContent=range.toFixed(1);$('veEdges').textContent=edge.toFixed(3);$('veMotion').textContent=m.toFixed(1);$('veResolution').textContent=v.videoWidth+' × '+v.videoHeight;$('veScene').textContent=scene;
+ $('veReport').innerHTML='<b>Video analysis complete.</b><br>Sampled two frames where playback allowed. Estimated motion difference: '+m.toFixed(1)+'/255. Edge index: '+edge.toFixed(3)+'.<br>Applied live enhancement: brightness '+bright+'%, contrast '+contrast+'%, saturation '+saturation+'%. Adjust the sliders to fine-tune both displays.<br><span class="note">Heuristic frame analysis; not a machine-learning model. Original video file remains unchanged.</span>';
+ }catch(e){$('veReport').textContent='Frame analysis failed: '+e.message+'. Confirm the video is playing and try again.'}
+ finally{btn.disabled=false}
+};
+$('veReset').onclick=()=>{filters={b:100,c:100,s:100};for(const [id,val,key] of [['veBright','veBrightVal','b'],['veCont','veContVal','c'],['veSat','veSatVal','s']]){$(id).value=100;$(val).textContent='100%'}$('veSharp').value=0;$('veSharpVal').textContent='0% · browser-safe';apply();$('veReport').textContent='Enhancement reset to neutral.'};
+})();
 </script>
 </body></html>
