@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Stage 17 — Optical Evidence Analyzer</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#080d18;color:#f4f7ff;line-height:1.5}main{max-width:850px;margin:auto;padding:18px}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:0 0 8px}.muted{color:#adbed3}.card{background:#111c2e;border:1px solid #293b56;border-radius:14px;padding:16px;margin:14px 0}.btn{display:inline-block;width:100%;padding:13px;border:0;border-radius:9px;background:#1c4166;color:white;font:inherit;font-weight:700;text-align:center;margin:8px 0}.secondary{background:#263448}input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #405572;background:#091321;color:#fff;font:inherit}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:13px;color:#bdcbe0;margin:8px 0}.status{padding:12px;border-radius:9px;background:#182b25;color:#b9f4d4}.warn{background:#392b17;color:#ffe1a5}.bad{background:#3b2026;color:#ffc4cb}.good{background:#182b25;color:#b9f4d4}.metric{font-size:25px;font-weight:800}.small{font-size:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px;border-bottom:1px solid #34435a;text-align:left}.bar{height:12px;background:#25354a;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:#74c6a0;width:0}#records{display:grid;gap:8px}.record{padding:10px;background:#0c1727;border-radius:9px}
+</style></head><body><main>
+<p class="muted small">SCREEN PROJECTOR AI · ENGINEERING RESEARCH</p><h1>Stage 17 — Optical Evidence Analyzer</h1>
+<p class="muted">Import Stage 16 JSON test records. This tool compares your observations and recommends the next experiment. It does not pretend that unmeasured optical properties are known.</p>
+<div class="card"><h2>1. Add Stage 16 test records</h2><p class="small muted">On the Stage 16 page, tap “Export test record”. Import one or more JSON files here. You can import tests from different distances and brightness levels.</p>
+<input id="files" type="file" accept=".json,application/json" multiple><button class="btn" id="sample">Load example records (demonstration only)</button><div id="importStatus" class="status small">No records imported yet.</div></div>
+<div class="card"><h2>2. Evidence summary</h2><div class="grid"><div><div class="metric" id="count">0</div><div class="small muted">Test records</div></div><div><div class="metric" id="distances">—</div><div class="small muted">Distinct distances</div></div></div><p id="verdict" class="status warn">Waiting for Stage 16 measurements.</p><div id="records"></div></div>
+<div class="card"><h2>3. Distance comparison</h2><div class="tablewrap"><table><thead><tr><th>Distance</th><th>Brightness</th><th>Observation</th><th>Wall size</th></tr></thead><tbody id="rows"><tr><td colspan="4">Import test records to compare.</td></tr></tbody></table></div></div>
+<div class="card"><h2>4. Engineering interpretation</h2><div id="analysis" class="muted">The analyzer will distinguish diffuse glow, faint patterns and recognisable patterns. A recognisable pattern is only an early milestone; moving video, contrast, brightness and stability still need separate physical tests.</div></div>
+<div class="card"><h2>5. Recommended next experiment</h2><div id="next" class="status warn">First collect at least three Stage 16 records at different distances in a dark room.</div><button class="btn" id="export">Export analysis report (JSON)</button><button class="btn secondary" id="clear">Clear imported records</button></div>
+<p class="small muted">Important: this analysis is based on your manual observations. Optional lux readings from a phone are not calibrated radiometric measurements. The tool cannot infer optical phase, coherence, radiance, image resolution or projection efficiency from these records. A06 LCD screen is not a phase-only spatial light modulator. No physical wall-video projection is established by this software.</p>
+</main><script>
+let data=[],demo=false;
+const $=id=>document.getElementById(id);
+const label=v=>({'not-tested':'Not tested','glow-only':'Diffuse glow only','faint-pattern':'Faint pattern','recognisable-static':'Recognisable static pattern','recognisable-motion':'Recognisable moving pattern'}[v]||'Unknown');
+const num=v=>Number.isFinite(Number(v))?Number(v):null;
+function add(records,isDemo=false){data=data.concat(records);demo=demo||isDemo;render()}
+function render(){
+ $('count').textContent=data.length;
+ $('distances').textContent=[...new Set(data.map(x=>num(x.distance_cm)).filter(x=>x!==null))].length||'—';
+ $('importStatus').textContent=data.length?(demo?'Example data loaded — demonstration only. Import real Stage 16 records for a valid assessment.':data.length+' record(s) loaded.'):'No records imported yet.';
+ $('rows').innerHTML=data.length?data.slice().sort((a,b)=>(num(a.distance_cm)||0)-(num(b.distance_cm)||0)).map(x=>'<tr><td>'+(num(x.distance_cm)??'—')+' cm</td><td>'+(num(x.screen_brightness_percent)??'—')+'%</td><td>'+label(x.observed_result)+'</td><td>'+(num(x.visible_image_width_cm)??'—')+' × '+(num(x.visible_image_height_cm)??'—')+' cm</td></tr>').join(''):'<tr><td colspan="4">Import test records to compare.</td></tr>';
+ $('records').innerHTML=data.map((x,i)=>'<div class="record small">Test '+(i+1)+': '+(num(x.distance_cm)??'—')+' cm · '+label(x.observed_result)+(demo?' · EXAMPLE':'')+'</div>').join('');
+ const real=demo?[]:data, outcomes=real.map(x=>x.observed_result), motion=outcomes.includes('recognisable-motion'),still=outcomes.includes('recognisable-static'),faint=outcomes.includes('faint-pattern'),glow=outcomes.includes('glow-only');
+ let v='No clear wall image reported yet. The data is not evidence of successful projection.';
+ let cls='status bad';
+ if(motion){v='Promising observation: at least one test reports a recognisable moving pattern. This is not yet proof of video playback; repeat the test and record contrast, size and stability.';cls='status good'}
+ else if(still){v='Early positive result: a recognisable static pattern was reported. Next test whether the pattern remains sharp and whether a moving target is recognisable.';cls='status good'}
+ else if(faint){v='Only a faint pattern was reported. This suggests some spatial variation may reach the wall, but image contrast may be too low for useful viewing.';cls='status warn'}
+ else if(glow){v='Only diffuse glow was reported. No recognisable image has been demonstrated. More software processing alone cannot turn diffuse light into a focused image.';cls='status bad'}
+ if(demo)v='DEMONSTRATION DATA ONLY — import your real Stage 16 records before drawing conclusions.';
+ $('verdict').className=cls;$('verdict').textContent=v;
+ let text='';let next='Collect at least three real tests in a dark room at different distances (for example 10 cm, 30 cm and 100 cm), keeping brightness at 100%. Export each Stage 16 record and import it here.';
+ if(!demo&&data.length){
+  if(motion){text='A moving test pattern was reported. Repeat at the same setup and verify recognisable detail, stable geometry and measurable contrast. This still does not establish full-colour video, adequate brightness or viewing quality.';next='Repeat the moving-pattern test three times, then use a short high-contrast video clip as a separate test. Record visible image dimensions and calibrated lux if suitable instruments are available.'}
+  else if(still){text='Static structure is reportedly visible, but dynamic performance is unproven. Motion can blur or disappear even when a static pattern is visible.';next='Run the Stage 16 moving-target pattern at the best-performing distance. If it is visible, progress to a short moving video test.'}
+  else if(faint){text='A faint pattern is not a usable projected image. Compare ambient and wall readings only if measured with a suitable meter; phone sensors are not calibrated for this purpose.';next='Repeat in a darker room and at shorter distance. If the pattern remains faint, investigate the physical light path and optical wavefront control rather than adding image-processing code.'}
+  else{text='The current observations indicate diffuse light rather than a resolved image. A normal LCD changes light intensity but does not provide the independently controlled optical phase needed by the hologram simulations.';next='Do not optimise video software yet. First establish whether any spatial pattern can be resolved on the wall. A physical optical element or wavefront-control device may be necessary.'}
+ }
+ $('analysis').textContent=text||'No real measurements available. Import Stage 16 results for an interpretation.';
+ $('next').textContent=next;
+}
+$('files').onchange=async e=>{const got=[];for(const f of e.target.files){try{const j=JSON.parse(await f.text());if(j.experiment?.includes('Stage 16')||('observed_result'in j&&'distance_cm'in j))got.push(j)}catch{}}if(got.length)add(got);else $('importStatus').textContent='No valid Stage 16 JSON records found. Export them from Stage 16 first.';e.target.value=''};
+$('sample').onclick=()=>{data=[];demo=true;add([{distance_cm:10,screen_brightness_percent:100,observed_result:'glow-only'},{distance_cm:30,screen_brightness_percent:100,observed_result:'faint-pattern'},{distance_cm:100,screen_brightness_percent:100,observed_result:'glow-only'}],true)};
+$('clear').onclick=()=>{data=[];demo=false;render()};
+$('export').onclick=()=>{const report={title:'Screen Projector AI — Stage 17 Optical Evidence Analysis',created_at:new Date().toISOString(),demonstration_data:demo,record_count:data.length,records:data,interpretation:$('verdict').textContent,recommended_next_experiment:$('next').textContent,limitations:'Manual observations only. Does not measure radiance, coherence, phase, resolution or projection efficiency. No physical projection claim.'};const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=u;a.download='stage17-optical-analysis.json';a.click();URL.revokeObjectURL(u)};
+render();
+</script></body></html>
