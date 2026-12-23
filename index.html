@@ -39,6 +39,16 @@
 <label class="field">Sharpness <input id="veSharp" type="range" min="0" max="100" value="0"><span id="veSharpVal">0% · browser-safe</span></label>
 </div>
 <div class="result" id="veReport">Load a video first. The engine will sample frames locally on this phone; your video is not uploaded.</div>
+<div class="card" id="opticalEncoder" style="margin-top:14px;background:#0a1727">
+<div class="head"><h2>Step 4 · Optical frame encoder</h2><span class="tag">LIVE FRAME → SCREEN MASK</span></div>
+<p>Converts the current enhanced video frame into a calibrated grayscale amplitude mask. This is a real screen-display encoding step; it is not a phase hologram and does not by itself reconstruct an enlarged wall image.</p>
+<div class="grid"><label class="field">Encoding mode<select id="oeMode"><option value="gray">Grayscale amplitude map</option><option value="binary">Binary amplitude map</option><option value="carrier">Amplitude map + carrier test fringes</option></select></label><label class="field">Output resolution<select id="oeSize"><option value="256">256 × 256 · fast</option><option value="384" selected>384 × 384 · balanced</option><option value="512">512 × 512 · detailed</option></select></label><label class="field">Carrier period (pixels)<input id="oePeriod" type="number" min="2" max="64" value="12"></label><label class="field">Contrast strength <input id="oeStrength" type="range" min="0" max="100" value="70"><span id="oeStrengthVal">70%</span></label></div>
+<div class="actions"><button class="primary" id="oeGenerate">Encode current video frame</button><button class="secondary" id="oeLive">Start live frame encoding</button><button class="secondary" id="oeStop" disabled>Stop live encoding</button><button class="secondary" id="oeFullscreen">Show encoded pattern full-screen</button><button class="secondary" id="oeDownload">Save encoded PNG</button></div>
+<div style="background:#05080e;border:1px solid #40536e;border-radius:12px;padding:12px;text-align:center;margin-top:12px"><canvas id="oeCanvas" width="384" height="384" style="width:min(100%,360px);image-rendering:pixelated;background:#000"></canvas><div class="note" id="oeStatus" style="margin-top:8px">Waiting for video frame.</div></div>
+<div class="result" id="oeReport">No optical mask generated yet.</div>
+<p class="note">The carrier mode is an experimental amplitude pattern only. A carrier pattern needs a compatible coherent optical arrangement and spatial filtering to form a designed image. An ordinary Galaxy A06 LCD is not a phase SLM; this mask alone cannot focus light or project a sharp wall image.</p>
+</div>
+<div id="oeFull" style="display:none;position:fixed;inset:0;z-index:9999;background:#000;align-items:center;justify-content:center"><canvas id="oeFullCanvas" style="width:100vw;height:100vh;object-fit:contain;image-rendering:pixelated"></canvas><button id="oeClose" style="position:absolute;top:18px;right:18px;background:#fff;color:#000;padding:12px 18px">Exit pattern</button></div>
 <p class="note">Brightness, contrast and saturation are applied as live display filters. The sharpness control is reserved for a future pixel-processing implementation and does not claim to sharpen the source yet. Analysis is a heuristic, not a trained AI model. No physical wall projection is implied.</p>
 </div><p class="note">Automatic video preparation improves the displayed source only. A physical focusing optic is still required to form an enlarged wall image.</p>
 <p class="note">This displays the video on the phone screen for a controlled visibility test. It does not send light to the wall or create optical projection. For a fair test, use the same video and brightness at each distance.</p>
@@ -804,6 +814,39 @@ $('veAnalyse').onclick=async()=>{
  finally{btn.disabled=false}
 };
 $('veReset').onclick=()=>{filters={b:100,c:100,s:100};for(const [id,val,key] of [['veBright','veBrightVal','b'],['veCont','veContVal','c'],['veSat','veSatVal','s']]){$(id).value=100;$(val).textContent='100%'}$('veSharp').value=0;$('veSharpVal').textContent='0% · browser-safe';apply();$('veReport').textContent='Enhancement reset to neutral.'};
+})();
+</script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id),v=$('video'),out=$('oeCanvas'),ctx=out.getContext('2d',{willReadFrequently:true}),full=$('oeFull'),fc=$('oeFullCanvas'),fctx=fc.getContext('2d');
+if(!v||!out)return;
+let timer=null,lastBlob=null;
+$('oeStrength').oninput=e=>$('oeStrengthVal').textContent=e.target.value+'%';
+function encode(){
+ if(!v.src||!v.videoWidth){$('oeStatus').textContent='Choose and play a video first.';return false}
+ const n=Number($('oeSize').value),mode=$('oeMode').value,period=Math.max(2,Math.min(64,Number($('oePeriod').value)||12)),strength=Number($('oeStrength').value)/100;
+ const src=document.createElement('canvas');src.width=n;src.height=n;const sx=src.getContext('2d',{willReadFrequently:true});
+ const scale=Math.min(n/v.videoWidth,n/v.videoHeight),w=v.videoWidth*scale,h=v.videoHeight*scale;
+ sx.fillStyle='#000';sx.fillRect(0,0,n,n);sx.filter='brightness('+($('veBright')?.value||100)+'%) contrast('+($('veCont')?.value||100)+'%) saturate('+($('veSat')?.value||100)+'%)';
+ sx.drawImage(v,(n-w)/2,(n-h)/2,w,h);sx.filter='none';
+ const im=sx.getImageData(0,0,n,n),d=im.data;let mean=0,min=255,max=0,ones=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4,l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];let a=l/255;
+ if(mode==='binary')a=a>=.5?1:0;
+ if(mode==='carrier'){const fringe=.5+.5*Math.cos(2*Math.PI*x/period);a=(1-strength)*a+strength*(a*fringe);}
+ const q=Math.max(0,Math.min(255,Math.round(a*255)));d[i]=d[i+1]=d[i+2]=q;d[i+3]=255;mean+=q;min=Math.min(min,q);max=Math.max(max,q);if(q>127)ones++;
+ }
+ out.width=n;out.height=n;ctx.putImageData(im,0,0);lastBlob=null;
+ $('oeStatus').textContent='Encoded '+n+' × '+n+' frame · '+mode+' · '+new Date().toLocaleTimeString();
+ $('oeReport').innerHTML='<b>Amplitude mask generated.</b><br>Mean encoded level: '+(mean/(n*n)).toFixed(1)+'/255<br>Encoded range: '+min+'–'+max+'/255<br>Pixels above half-scale: '+(100*ones/(n*n)).toFixed(1)+'%<br>Source frame: '+v.videoWidth+' × '+v.videoHeight+'<br><span class="note">This is an intensity mask displayed by the LCD. No optical reconstruction has been demonstrated.</span>';
+ return true;
+}
+$('oeGenerate').onclick=encode;
+$('oeLive').onclick=()=>{if(!v.src||!v.videoWidth){$('oeStatus').textContent='Choose and play a video first.';return}if(timer)clearInterval(timer);encode();timer=setInterval(()=>{if(!v.paused)encode()},500);$('oeLive').disabled=true;$('oeStop').disabled=false;$('oeStatus').textContent='Live encoding active: refreshing the mask twice per second while video plays.'};
+$('oeStop').onclick=()=>{if(timer)clearInterval(timer);timer=null;$('oeLive').disabled=false;$('oeStop').disabled=true;$('oeStatus').textContent='Live encoding stopped.'};
+$('oeFullscreen').onclick=()=>{if(!out.width){$('oeStatus').textContent='Generate a pattern first.';return}fc.width=out.width;fc.height=out.height;fctx.imageSmoothingEnabled=false;fctx.drawImage(out,0,0);full.style.display='flex';if(full.requestFullscreen)full.requestFullscreen().catch(()=>{});};
+$('oeClose').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});full.style.display='none'};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)full.style.display='none'});
+$('oeDownload').onclick=()=>{if(!out.width){$('oeStatus').textContent='Generate a pattern first.';return}out.toBlob(b=>{if(!b){$('oeStatus').textContent='PNG export failed.';return}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='screen-projector-amplitude-mask.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);$('oeStatus').textContent='PNG export ready.'},'image/png')};
 })();
 </script>
 </body></html>
