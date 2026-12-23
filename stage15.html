@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18"><title>A06 Optical Bridge — Stage 15</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#080d18;color:#f4f7ff;min-height:100vh}header{padding:18px 16px 8px}h1{font-size:22px;margin:0 0 6px}p{color:#b8c4d8;line-height:1.45;margin:6px 0}.panel{padding:12px 16px;display:grid;gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap}button,select{background:#1b2940;color:white;border:1px solid #435674;border-radius:10px;padding:11px 13px;font-size:14px}button:focus,select:focus{outline:2px solid #7be0b2}#stage{margin:8px 16px;background:#000;border:1px solid #40516d;border-radius:12px;overflow:hidden;aspect-ratio:9/16;max-height:58vh;display:grid;place-items:center}canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}small{color:#93a4bd}.warning{margin:10px 16px 22px;padding:12px;border:1px solid #8a6633;background:#2a2114;border-radius:10px;color:#f5d9a8}.status{font-size:13px;color:#9fe2c0}
+</style>
+</head>
+<body>
+<header><h1>Stage 15 · A06 Optical Bridge Test</h1><p>A controlled baseline experiment using the Galaxy A06 screen itself. It checks whether screen patterns remain recognisable on a wall without a lens.</p></header>
+<section class="panel">
+<div class="row"><button id="grid">Grid</button><button id="checker">Checkerboard</button><button id="bars">Moving bars</button><button id="cross">Crosshair</button></div>
+<div class="row"><label>Pattern scale&nbsp;<select id="scale"><option value="8">Fine</option><option value="16" selected>Medium</option><option value="32">Coarse</option></select></label><button id="full">Enter full screen</button><button id="stop">Stop motion</button></div>
+<p class="status" id="status">Ready · Choose a pattern, then test against a plain wall.</p>
+</section>
+<div id="stage"><canvas id="view" width="720" height="1280"></canvas></div>
+<div class="warning"><strong>Important:</strong> This is a measurement aid, not a projector. The phone screen emits light but does not focus it onto the wall. If the wall shows only a glow or no recognisable pattern, that is useful experimental evidence—not a software failure. Do not interpret a bright patch as a projected image.</div>
+<section class="panel"><small>Test protocol: darken the room; set screen brightness high; open this page on the A06; choose Coarse checkerboard or Crosshair; place the phone facing a plain wall at a measured distance; observe whether the pattern—not just light—is visible. Record distance and result. Repeat with a moving pattern. Never leave a bright static pattern displayed for long periods.</small><p><a style="color:#9fe2c0" href="README.md">Optics research notes</a></p></section>
+<script>
+const c=document.getElementById('view'),ctx=c.getContext('2d'),status=document.getElementById('status');let mode='grid',scale=16,frame=0,running=false,raf=0;
+function draw(){const w=c.width,h=c.height,s=scale;ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);if(mode==='cross'){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.strokeRect(w*.15,h*.15,w*.7,h*.7)}
+else{for(let y=0;y<h;y+=s){for(let x=0;x<w;x+=s){let on=false;if(mode==='grid')on=(x%s===0||y%s===0);if(mode==='checker')on=((Math.floor(x/s)+Math.floor(y/s))%2===0);if(mode==='bars')on=(Math.floor((x+frame*4)/s)%2===0);if(on){ctx.fillStyle='#fff';ctx.fillRect(x,y,s,s)}}}}
+if(mode==='bars'&&running){frame++;raf=requestAnimationFrame(draw)}}
+function set(m){cancelAnimationFrame(raf);running=false;mode=m;frame=0;draw();status.textContent='Pattern: '+m+'. Point the screen at a plain wall and check whether the pattern is visible.'}
+document.getElementById('grid').onclick=()=>set('grid');document.getElementById('checker').onclick=()=>set('checker');document.getElementById('cross').onclick=()=>set('cross');
+document.getElementById('bars').onclick=()=>{mode='bars';frame=0;running=true;draw();status.textContent='Moving bars running. Check whether motion is recognisable on the wall.'};
+document.getElementById('scale').onchange=e=>{scale=Number(e.target.value);draw()};
+document.getElementById('stop').onclick=()=>{cancelAnimationFrame(raf);running=false;draw();status.textContent='Motion stopped.'};
+document.getElementById('full').onclick=async()=>{try{await document.documentElement.requestFullscreen();}catch(e){status.textContent='Use your browser menu to enter full screen.'}};
+set('checker');
+</script>
+</body></html>
