@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18"><title>Stage 16 — A06 Optical Feasibility Test</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#080d18;color:#f4f7ff;line-height:1.45}main{max-width:760px;margin:auto;padding:18px}h1{font-size:23px;margin:0 0 8px}.muted{color:#afbdd2}.card{background:#111c2e;border:1px solid #293b56;border-radius:14px;padding:15px;margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:13px;color:#bdcbe0;margin:8px 0}input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid #405572;background:#091321;color:#fff;font:inherit}button{background:#1c4166;border:0;font-weight:650;margin-top:8px}.pattern{height:42vh;min-height:220px;border:1px solid #61738c;border-radius:10px;display:grid;place-items:center;background:#000;color:#fff;text-align:center;overflow:hidden}.pattern span{font-size:clamp(24px,7vw,54px);font-weight:800}.bars{background:repeating-linear-gradient(90deg,#fff 0 5px,#000 5px 10px)}.checker{background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/40px 40px}.cross{background:linear-gradient(90deg,transparent 49.5%,#fff 49.5% 50.5%,transparent 50.5%),linear-gradient(0deg,transparent 49.5%,#fff 49.5% 50.5%,transparent 50.5%),#000}.small{font-size:12px}.status{padding:10px;border-radius:9px;background:#182b25;color:#b9f4d4}
+</style></head>
+<body><main>
+<h1>Stage 16 — A06 Optical Feasibility Test</h1>
+<p class="muted">This is an evidence-collection experiment, not a projector. It tests whether light from the Galaxy A06 screen creates any recognisable image on a wall without an optical attachment.</p>
+<div class="card"><b>Test setup</b><p class="small muted">Darken the room. Place the phone facing a plain, matte wall. Start at 10 cm, then try 30 cm and 1 m. Keep the screen facing the wall. Do not use a mirror or camera flash. A lux meter is recommended; do not treat another phone's light-sensor reading as calibrated.</p>
+<div class="grid"><label>Screen-to-wall distance (cm)<input id="distance" type="number" min="1" value="30"></label><label>Screen brightness (%)<input id="brightness" type="number" min="1" max="100" value="100"></label></div>
+<label>Pattern to display<select id="mode"><option value="white">Full white field</option><option value="gray">50% grey</option><option value="checker">Checkerboard</option><option value="bars">Fine vertical bars</option><option value="cross">Crosshair</option><option value="motion">Moving target</option><option value="black">Black field</option></select></label>
+<button id="show">Show selected pattern</button><button id="full">Enter full screen</button></div>
+<div id="pattern" class="pattern"><span>READY</span></div>
+<div class="card"><b>Record observations</b><div class="grid">
+<label>Room ambient lux (optional)<input id="ambient" type="number" min="0" step="0.1" placeholder="e.g. 2.5"></label>
+<label>Wall lux with pattern (optional)<input id="wallLux" type="number" min="0" step="0.1" placeholder="e.g. 3.1"></label>
+<label>Visible wall image width (cm)<input id="width" type="number" min="0" step="0.1"></label>
+<label>Visible wall image height (cm)<input id="height" type="number" min="0" step="0.1"></label></div>
+<label>What can you actually see on the wall?<select id="result"><option value="not-tested">Not tested</option><option value="glow-only">Only a general glow; no recognisable pattern</option><option value="faint-pattern">Faint pattern, not suitable for video</option><option value="recognisable-static">Recognisable static pattern</option><option value="recognisable-motion">Recognisable moving pattern</option></select></label>
+<label>Notes<textarea id="notes" rows="3" style="width:100%;padding:10px;border-radius:9px;background:#091321;color:white;border:1px solid #405572"></textarea></label>
+<button id="save">Export test record (JSON)</button><p id="status" class="status small">No measurements have been saved yet.</p></div>
+<div class="card small muted"><b>Interpretation:</b> A visible glow is not an image. A recognisable pattern is not yet proof of useful video projection. Record results at multiple distances and brightness levels. If the wall shows only diffuse glow, software-only screen projection has failed this test; a physical optical/wavefront-control element would still need to be investigated. This page cannot measure absolute screen radiance or prove optical performance.</div>
+</main>
+<script>
+const el=id=>document.getElementById(id);let timer=null,phase=0;
+function stop(){if(timer)clearInterval(timer);timer=null}
+function draw(){stop();const m=el('mode').value,p=el('pattern');p.className='pattern';p.style.background='';p.innerHTML='<span></span>';const s=p.querySelector('span');if(m==='white'){p.style.background='#fff';s.textContent='';}else if(m==='gray'){p.style.background='#808080';s.textContent='';}else if(m==='black'){p.style.background='#000';s.textContent='';}else if(m==='checker'){p.classList.add('checker');s.textContent='';}else if(m==='bars'){p.classList.add('bars');s.textContent='';}else if(m==='cross'){p.classList.add('cross');s.textContent='';}else{p.style.background='#000';s.textContent='●';timer=setInterval(()=>{phase=(phase+1)%100;s.style.transform='translateX('+(Math.sin(phase/100*Math.PI*2)*35)+'vw)';},40)}}
+el('show').onclick=draw;el('full').onclick=()=>el('pattern').requestFullscreen?.();el('mode').onchange=draw;
+el('save').onclick=()=>{const data={experiment:'Screen Projector AI — Stage 16 A06 Optical Feasibility Test',created_at:new Date().toISOString(),device:'Samsung Galaxy A06 (user-reported)',distance_cm:Number(el('distance').value)||null,screen_brightness_percent:Number(el('brightness').value)||null,pattern:el('mode').value,ambient_lux:el('ambient').value===''?null:Number(el('ambient').value),wall_lux:el('wallLux').value===''?null:Number(el('wallLux').value),visible_image_width_cm:Number(el('width').value)||null,visible_image_height_cm:Number(el('height').value)||null,observed_result:el('result').value,notes:el('notes').value,limitations:'Manual observations; lux readings are not calibrated by this page. No projection claim.'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='a06-stage16-test-'+Date.now()+'.json';a.click();URL.revokeObjectURL(a.href);el('status').textContent='Test record exported. Repeat at different distances and keep each record.'};
+</script></body></html>
