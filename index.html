@@ -120,8 +120,23 @@ $('s18start').onclick=()=>{video.pause();video.style.display='none';canvas.style
 $('s18choose').onclick=()=>file.click();
 file.onchange=()=>{const f=file.files&&file.files[0];if(!f)return;if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(f);stop();canvas.style.display='none';hint.style.display='none';video.src=videoURL;video.style.display='block';video.load();video.play().catch(()=>{$('s18status').textContent='Video loaded. Tap its play button to start.'})};
 $('s18stop').onclick=stop;
-$('s18full').onclick=async()=>{if(video.style.display!=='block'&&!running)start();try{await screen.requestFullscreen();size()}catch(e){$('s18status').textContent='Fullscreen was blocked by the browser. Use the test inside the page or browser menu.'}};
-document.addEventListener('fullscreenchange',size);window.addEventListener('resize',()=>{if(running)size()});
+$('s18full').onclick=async()=>{try{
+if(video.style.display==='block'){
+video.controls=true;
+if(video.requestFullscreen){await video.requestFullscreen();}
+else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen();}
+else if(screen.requestFullscreen){await screen.requestFullscreen();}
+else{$('s18status').textContent='This browser does not expose fullscreen video. Open the video controls and use the expand icon if available.';return;}
+}else{
+if(!running)start();
+if(screen.requestFullscreen){await screen.requestFullscreen();}
+else if(canvas.requestFullscreen){await canvas.requestFullscreen();}
+else{$('s18status').textContent='Fullscreen is not supported by this browser. Use the motion test inside the page.';return;}
+}
+$('s18status').textContent='Fullscreen mode opened. Rotate your phone to landscape if needed.';
+}catch(e){$('s18status').textContent='Fullscreen could not open: '+(e.message||'browser restriction')+'. Try Chrome’s menu > Desktop site off, then reload and tap Fullscreen again.'}};
+document.addEventListener('fullscreenchange',()=>{size();if(!document.fullscreenElement){video.style.width='100%';video.style.height='auto';video.style.maxHeight='55vh';}});
+window.addEventListener('resize',()=>{if(running)size()});
 $('s18save').onclick=()=>{const rec={stage:18,experiment:'Moving Video Visibility Test',created_at:new Date().toISOString(),device:'Samsung Galaxy A06',distance_cm:Number($('s18distance').value)||null,screen_brightness_percent:Number($('s18brightness').value)||null,test_source:video.style.display==='block'?'user-selected local video':'animated motion pattern',observed_result:$('s18result').value,notes:$('s18notes').value,limitation:'Manual wall observation; playing on phone display does not prove physical projection.'};let records=[];try{records=JSON.parse(localStorage.getItem('spai_stage16_records')||'[]')}catch(e){}records.push(rec);localStorage.setItem('spai_stage16_records',JSON.stringify(records));if(window.renderStage17)window.renderStage17();$('s18status').textContent='Stage 18 result saved to Stage 17 on this phone.';$('stage17').scrollIntoView({behavior:'smooth',block:'start'});};
 })();
 </script></body></html>
