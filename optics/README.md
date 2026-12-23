@@ -2,6 +2,10 @@
 
 These Python research experiments do not run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
 
+## Stage 15 — Galaxy A06 optical bridge baseline test
+
+Open the live browser test page at `https://josephine-junior-dev.github.io/screen-projectorAi/optics/a06-wall-test.html` on the Galaxy A06. It displays grid, checkerboard, crosshair and moving-bar patterns at selectable scales. Use it in a dark room facing a plain wall to test whether the phone's emitted light transfers a recognisable spatial pattern. Record the wall distance and whether a pattern or only a glow is visible. This is a baseline experiment, not a projection solution; the page cannot focus light or create optical phase control. A failure to see a pattern is useful evidence that a physical optical mechanism is required.
+
 ## Stage 14 — Moving-video frame sequence experiment
 
 This stage samples frames from an input video, calculates a finite-distance phase pattern for each sampled frame, and saves the simulated target-plane reconstruction. Each frame is initialised from the previous frame's phase pattern (temporal warm-start) to investigate whether frame-to-frame optimisation can be made more stable.
