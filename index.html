@@ -47,7 +47,23 @@
 <button class="primary" id="s18save">Save Stage 18 result to Stage 17</button>
 <p id="s18status" class="note">Use a dark room. Start at 10 cm, then repeat at 30 cm. Keep brightness at 100% for the first comparison.</p>
 <p class="note">The animation is being displayed by the phone screen. If the wall shows only a glow, the experiment has not produced a resolved wall image. Do not record a positive result unless you actually see it on the wall.</p>
-</section><section class="hero">
+</section><section class="panel" id="stage19" style="margin:18px 0;border:2px solid #a78bfa">
+<div class="section-head"><div><span class="eyebrow">CAMERA-ASSISTED MEASUREMENT · STAGE 19</span><h2>Wall Contrast Evidence Test</h2></div><span class="pill">MEASURE & COMPARE</span></div>
+<p>Use the rear camera to compare the same wall with the phone screen dark and with a bright test image/video playing. This measures camera-recorded wall brightness and contrast changes—not absolute projector brightness. Keep the phone and camera exposure as steady as possible.</p>
+<div class="scanner-actions"><button class="primary" id="s19camera">Start rear camera</button><button class="secondary" id="s19stop">Stop camera</button></div>
+<video id="s19preview" playsinline muted autoplay style="display:none;width:100%;max-height:45vh;background:#000;border-radius:12px"></video>
+<canvas id="s19capture" style="display:none"></canvas>
+<div class="optical-grid">
+<div class="optics-output"><b id="s19baseline">Not captured</b><span>Wall with phone screen dark</span></div>
+<div class="optics-output"><b id="s19active">Not captured</b><span>Wall with bright pattern/video</span></div>
+</div>
+<div class="scanner-actions"><button class="primary" id="s19dark">Capture dark baseline</button><button class="primary" id="s19bright">Capture screen-on wall</button><button class="secondary" id="s19analyse">Compare captures</button></div>
+<div class="optics-output" id="s19result" style="margin:12px 0">Start the rear camera and capture both conditions from the same position.</div>
+<label>Notes<textarea id="s19notes" rows="2" style="width:100%;padding:10px;border-radius:9px;background:#091321;color:white;border:1px solid #405572" placeholder="Room lighting, distance, wall surface and what you observed."></textarea></label>
+<button class="primary" id="s19save">Save Stage 19 evidence to Stage 17</button>
+<p class="note" id="s19status">Important: camera auto-exposure, focus and white balance can change readings. This is a relative comparison only, not calibrated lux or proof of a projected image.</p>
+</section>
+<section class="hero">
 <div class="eyebrow">YOUR PERSONAL CINEMA</div>
 <h1>Make every screen<br><span class="gradient">feel like a cinema.</span></h1>
 <p>Play your videos, tune your sound and connect to a bigger screen.</p>
@@ -138,5 +154,17 @@ $('s18status').textContent='Fullscreen mode opened. Rotate your phone to landsca
 document.addEventListener('fullscreenchange',()=>{size();if(!document.fullscreenElement){video.style.width='100%';video.style.height='auto';video.style.maxHeight='55vh';}});
 window.addEventListener('resize',()=>{if(running)size()});
 $('s18save').onclick=()=>{const rec={stage:18,experiment:'Moving Video Visibility Test',created_at:new Date().toISOString(),device:'Samsung Galaxy A06',distance_cm:Number($('s18distance').value)||null,screen_brightness_percent:Number($('s18brightness').value)||null,test_source:video.style.display==='block'?'user-selected local video':'animated motion pattern',observed_result:$('s18result').value,notes:$('s18notes').value,limitation:'Manual wall observation; playing on phone display does not prove physical projection.'};let records=[];try{records=JSON.parse(localStorage.getItem('spai_stage16_records')||'[]')}catch(e){}records.push(rec);localStorage.setItem('spai_stage16_records',JSON.stringify(records));if(window.renderStage17)window.renderStage17();$('s18status').textContent='Stage 18 result saved to Stage 17 on this phone.';$('stage17').scrollIntoView({behavior:'smooth',block:'start'});};
+})();
+</script><script>
+(()=>{const $=id=>document.getElementById(id);const v=$('s19preview'),cv=$('s19capture'),cx=cv.getContext('2d');let stream=null,base=null,active=null,lastMetrics=null;
+async function camera(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=stream;v.style.display='block';await v.play();$('s19status').textContent='Rear camera ready. Keep the phone fixed and frame the same wall area for both captures.'}catch(e){$('s19status').textContent='Camera unavailable: '+e.message+'. Allow camera permission and use the HTTPS app.'}}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;v.style.display='none'}
+function capture(){if(!stream||!v.videoWidth){$('s19status').textContent='Start the rear camera and wait for the preview before capturing.';return null}cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0,cv.width,cv.height);const data=cx.getImageData(0,0,cv.width,cv.height).data;let sum=0,sum2=0,n=0;const step=Math.max(4,Math.floor(data.length/40000/4)*4);for(let i=0;i<data.length;i+=step){const y=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];sum+=y;sum2+=y*y;n++}const mean=sum/n,sd=Math.sqrt(Math.max(0,sum2/n-mean*mean));return{mean_luma:Math.round(mean*10)/10,contrast_sd:Math.round(sd*10)/10,width:cv.width,height:cv.height,captured_at:new Date().toISOString()}}
+$('s19camera').onclick=camera;$('s19stop').onclick=stop;
+$('s19dark').onclick=()=>{base=capture();if(base){$('s19baseline').textContent='Mean '+base.mean_luma+'/255';$('s19status').textContent='Dark baseline captured. Keep camera position fixed; now show a bright white pattern or play the video and capture again.'}};
+$('s19bright').onclick=()=>{active=capture();if(active){$('s19active').textContent='Mean '+active.mean_luma+'/255';$('s19status').textContent='Screen-on capture saved temporarily. Tap Compare captures.'}};
+$('s19analyse').onclick=()=>{if(!base||!active){$('s19result').textContent='Capture both the dark baseline and screen-on wall first.';return}const delta=Math.round((active.mean_luma-base.mean_luma)*10)/10;const contrast=Math.round((active.contrast_sd-base.contrast_sd)*10)/10;lastMetrics={baseline:base,screen_on:active,mean_luminance_change:delta,contrast_change:contrast};$('s19result').textContent='Camera mean brightness change: '+(delta>0?'+':'')+delta+'/255. Contrast spread change: '+(contrast>0?'+':'')+contrast+'. '+(delta>3&&contrast>2?'The camera detected a measurable change. Check that it is a defined image rather than general glow.':'No clear camera-detected image improvement. A phone-screen glow may still affect the reading.');};
+$('s19save').onclick=()=>{if(!lastMetrics){$('s19status').textContent='Capture both conditions and compare them before saving.';return}const rec={stage:19,experiment:'Camera-assisted wall contrast evidence',created_at:new Date().toISOString(),device:'Samsung Galaxy A06',distance_cm:Number($('s18distance')?.value)||null,screen_brightness_percent:Number($('s18brightness')?.value)||null,metrics:lastMetrics,notes:$('s19notes').value,limitation:'Relative camera measurements only; auto-exposure and ambient light affect results; not proof of projection.'};let rows=[];try{rows=JSON.parse(localStorage.getItem('spai_stage16_records')||'[]')}catch(e){}rows.push(rec);localStorage.setItem('spai_stage16_records',JSON.stringify(rows));if(window.renderStage17)window.renderStage17();$('s19status').textContent='Stage 19 evidence saved on this phone and added to Stage 17.';$('stage17')?.scrollIntoView({behavior:'smooth',block:'start'});};
+window.addEventListener('pagehide',stop);
 })();
 </script></body></html>
