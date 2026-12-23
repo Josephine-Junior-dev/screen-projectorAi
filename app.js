@@ -204,4 +204,18 @@ stop.onclick=stopCamera;window.addEventListener('pagehide',stopCamera);
 window.addEventListener('resize',drawWallCorners);
 try{const saved=JSON.parse(localStorage.getItem('spai_wall_profile')||'null');if(saved&&saved.corners){wallCorners=saved.corners;$('#geometryResults').innerHTML='<b>Saved wall frame available</b><span>Previously captured corner profile is stored locally. Start camera to view it again.</span>'}}catch(e){}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-})();
+
+// Lensless computational optics research bench: idealised feasibility estimates.
+const lenslessState={};
+function runLensless(){
+ const width=Number($('#llWidth').value),distance=Number($('#llDistance').value),pitch=Number($('#llPitch').value),nm=Number($('#llWavelength').value),out=$('#lenslessOutput');
+ if([width,distance,pitch,nm].some(v=>!Number.isFinite(v)||v<=0)||nm<380||nm>750){out.innerHTML='<b>Check the measurements</b><span>Use positive values; wavelength must be between 380 and 750 nm.</span>';return null}
+ const lambda=nm*1e-9,D=width*1e-3,z=distance*1e-3,p=pitch*1e-6,theta=lambda/D,spot=2*z*theta*1000,fresnel=(D/2)*(D/2)/(lambda*z),nyquist=Math.asin(Math.min(1,lambda/(2*p)))*180/Math.PI;
+ const result={model:'Screen Projector AI lensless feasibility study',modelVersion:'0.1',inputs:{activeDisplayWidthMm:width,displayToWallDistanceMm:distance,pixelPitchMicrometres:pitch,wavelengthNm:nm},estimates:{apertureFirstNullHalfAngleDegrees:theta*180/Math.PI,centralDiffractionLobeWidthAtWallMm:spot,fresnelNumber:fresnel,displayPixelNyquistDiffractionAngleDegrees:nyquist},limitations:['Approximate scalar diffraction estimates only.','Phone display is intensity-modulating, not a phase-only spatial light modulator.','No wall projection is produced by this calculation.','Actual brightness, pixel aperture, spectrum, coherence and angular emission must be measured.']};
+ lenslessState.result=result;
+ out.innerHTML='<b>Feasibility estimates calculated</b><span>Display-aperture first-null half-angle: <strong>'+(theta*180/Math.PI).toExponential(3)+'°</strong></span><span>Central diffraction-lobe width at wall (ideal aperture): <strong>'+spot.toFixed(2)+' mm</strong></span><span>Fresnel number: <strong>'+fresnel.toExponential(3)+'</strong></span><span>Pixel-pitch Nyquist angle: <strong>'+nyquist.toFixed(3)+'°</strong></span><span class="note">Idealised estimates, not a prediction of a visible projected movie.</span>';
+ return result;
+}
+$('#runLensless').addEventListener('click',runLensless);
+$('#exportLensless').addEventListener('click',()=>{const r=lenslessState.result||runLensless();if(!r)return;const blob=new Blob([JSON.stringify(r,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='screen-projector-ai-lensless-study.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)});
+\n})();
