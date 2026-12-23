@@ -80,6 +80,21 @@
 <div class="result" id="clReport">Enter design parameters and generate a zone-plate mask.</div>
 <div class="full-note" style="margin-top:12px"><b>Physical prototype requirements:</b> this is a calculated diffractive lens mask, not a finished glass lens. It must be fabricated as accurate transparent/opaque zones on a suitable substrate, mounted and aligned, and tested with suitable narrowband illumination. A printed mask may have insufficient feature accuracy. A phone's broad-spectrum, extended LCD image is not a coherent point source; this design alone does not guarantee that the phone video will focus onto a wall. The mask is a first optical experiment, not proof of projection.</div>
 </section>
+<section class="card" id="opticalWorkbench"><div class="head"><h2>08 · Integrated AI optical workbench</h2><span class="tag">PHONE-TO-WALL LENS ENGINE</span></div>
+<p>This module designs the first practical prototype around imaging the phone's actual display through a refractive Fresnel lens. It calculates the lens position and an approximate groove profile for a physical optic.</p>
+<div class="grid">
+<label class="field">Phone display-to-wall distance (cm)<input id="owDistance" type="number" min="30" value="200"></label>
+<label class="field">Active display width (cm)<input id="owSource" type="number" min="1" step=".1" value="7"></label>
+<label class="field">Desired wall image width (cm)<input id="owTarget" type="number" min="2" value="70"></label>
+<label class="field">Lens material<select id="owMaterial"><option value="1.49">Optical PMMA / acrylic · n≈1.49</option><option value="1.586">Polycarbonate · n≈1.586</option><option value="1.52">Optical glass · n≈1.52</option><option value="1.5">Other material · n≈1.50</option></select></label>
+<label class="field">Lens clear aperture (mm)<input id="owAperture" type="number" min="10" max="200" value="60"></label>
+<label class="field">Profile sampling points<select id="owSamples"><option>100</option><option selected>200</option><option>400</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="owCalculate">Design optical layout</button><button class="secondary" id="owExport" disabled>Export Fresnel profile SVG</button></div>
+<div class="result" id="owReport">Enter the intended image size and total distance, then calculate a first-pass lens design.</div>
+<div style="background:#05080e;border:1px solid #40536e;border-radius:12px;padding:12px;margin-top:12px"><b>Approximate radial lens cross-section</b><canvas id="owCanvas" width="720" height="240" style="width:100%;height:auto;margin-top:8px;background:#fff;border-radius:8px"></canvas><div class="note">Illustrative 2D section only — not a 3D printable or optically certified lens.</div></div>
+<div class="full-note" style="margin-top:12px"><b>Prototype reality:</b> the SVG is a dimensioned design reference for an optical fabricator, not a ready-to-use lens. The profile uses a simplified thin plano-convex Fresnel approximation. Real groove shape, pitch, draft angle, material dispersion, surface finish and tolerances require optical engineering and fabrication validation. The phone must be placed at the calculated object distance; the lens sits between screen and wall. No projection is claimed until a physical lens produces a measured focused image.</div>
+</section>
 <section class="card" id="architecture"><div class="head"><h2>06 · Lensless architecture decision lab</h2><span class="tag">STAGE 21</span></div>
 <p>Choose the physical route you want to investigate. This decision tool separates what software can calculate from what hardware must physically do.</p>
 <div class="grid">
@@ -158,6 +173,32 @@ $('calculate').onclick=()=>{const L=Number($('total').value)*10,s=Number($('sour
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='screen-projector-ai-records.json';a.click();URL.revokeObjectURL(url);};
 $('clear').onclick=()=>{if(confirm('Clear all saved wall test records from this phone?')){saveRows([]);render();$('analysis').textContent='History cleared.'}};
 
+let opticalWorkbenchDesign=null;
+function calculateOpticalWorkbench(){
+ const L=Number($('owDistance').value)*10,sw=Number($('owSource').value),tw=Number($('owTarget').value),n=Number($('owMaterial').value),D=Number($('owAperture').value),N=Number($('owSamples').value);
+ if(!(L>0&&sw>0&&tw>sw&&n>1&&D>0)){ $('owReport').textContent='Check dimensions: target width must exceed display width and all values must be positive.';return; }
+ const m=tw/sw,u=L/(1+m),v=L-u,f=u*v/L, R=(n-1)*(f), a=D/2;
+ if(a>=R){$('owReport').innerHTML='<b>Geometry warning:</b> aperture radius is too large for this simplified spherical profile at the calculated focal length. Increase focal length or reduce aperture.';$('owExport').disabled=true;return;}
+ const points=[];
+ for(let i=0;i<=N;i++){const r=a*i/N;const sag=R-Math.sqrt(R*R-r*r);points.push({r,sag});}
+ opticalWorkbenchDesign={points,D,f,n,u,v,m,R,N};
+ const cv=$('owCanvas'),ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+ const maxSag=Math.max(...points.map(p=>p.sag),.01),scaleX=650/D,scaleY=155/maxSag;
+ ctx.strokeStyle='#17283c';ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>{const x=35+p.r*scaleX,y=35+p.sag*scaleY;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.strokeStyle='#7b8da5';ctx.beginPath();ctx.moveTo(35,35);ctx.lineTo(35+D*scaleX,35);ctx.stroke();
+ ctx.fillStyle='#17283c';ctx.font='13px sans-serif';ctx.fillText('Centre',35,220);ctx.fillText('Edge',35+D*scaleX-30,220);ctx.fillText('Radial sag exaggerated for visibility',220,220);
+ const outerPitch=2*Math.PI*R*0+ (Math.sqrt(2*f*550e-9)*1e3); // indicative first-order zone scale only
+ $('owReport').innerHTML='<b>First-pass imaging geometry</b><br>Magnification: '+m.toFixed(2)+'×<br>Phone screen to lens: '+(u/10).toFixed(1)+' cm<br>Lens to wall: '+(v/10).toFixed(1)+' cm<br>Estimated focal length: '+(f/10).toFixed(2)+' cm<br><br><b>Simplified refractive Fresnel profile</b><br>Material refractive index: '+n.toFixed(3)+'<br>Clear aperture: '+D.toFixed(1)+' mm<br>Approximate parent-surface radius: '+(R/1000).toFixed(2)+' m<br>Edge sag: '+maxSag.toFixed(3)+' mm<br>Sampling points: '+N+'<br><br><span class="note">The lens focal estimate assumes thin-lens imaging in air and ideal alignment. The profile is a simplified plano-convex spherical sag sampled radially; it does not include manufacturing groove optimisation or chromatic correction. Phone LCD broadband light and lens brightness remain practical limits.</span>';
+ $('owExport').disabled=false;
+}
+$('owCalculate').onclick=calculateOpticalWorkbench;
+$('owExport').onclick=()=>{
+ if(!opticalWorkbenchDesign)return;const q=opticalWorkbenchDesign,half=q.D/2;
+ const coords=q.points.map(p=>(35+p.r*10).toFixed(3)+','+(35+p.sag*10).toFixed(3));
+ const mirror=q.points.slice().reverse().map(p=>(35+(q.D-p.r)*10).toFixed(3)+','+(35+p.sag*10).toFixed(3));
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(q.D*10+70)+'mm" height="100mm" viewBox="0 0 '+(q.D*10+70)+' 100"><title>Simplified plano-convex Fresnel parent-surface radial profile</title><rect width="100%" height="100%" fill="white"/><polyline points="'+coords.concat(mirror).join(' ')+'" fill="none" stroke="black" stroke-width="0.15"/><text x="35" y="90" font-size="3">2D radial section only. Not a fabrication-ready optical prescription.</text></svg>';
+ const blob=new Blob([svg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Screen-Projector-AI-Fresnel-profile-reference.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+};
 let computationalLens=null;
 function generateComputationalLens(){
  const lambda=Number($('clWavelength').value)*1e-9;
