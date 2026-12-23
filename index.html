@@ -280,7 +280,8 @@ function planStage09(){
  $('s9Experiment').innerHTML='<b>Next controlled experiment — existing phone only</b><ol><li>Use a dark room and matte white wall; set phone brightness to maximum.</li><li>At a fixed distance, display full-white, black, one-pixel stripes and wider stripes.</li><li>Record whether the wall shows a stable spatial pattern or only diffuse glow.</li><li>Repeat with red, green and blue full-screen fields if available.</li><li>Keep distance and camera exposure fixed when comparing observations.</li></ol><b>Pass condition:</b> a stable, recognisable pattern must repeat at the same geometry and be distinguishable from scattered light. A pattern test alone does not prove moving-video projection.<br>Estimated pixel pitch for this setup: '+(q.pitch*1000).toFixed(1)+' µm.';
 }
 $('s9Run').onclick=runStage09;$('s9Plan').onclick=planStage09;
-\nfunction architectureReport(){
+
+function architectureReport(){
 const device=$('arDevice').value,route=$('arRoute').value,w=Number($('arWidth').value),d=Number($('arDistance').value);
 if(!(w>=10&&d>=20&&Number.isFinite(w+d))){$('arReport').textContent='Enter a target width of at least 10 cm and viewing distance of at least 20 cm.';return;}
 let chosen=route,headline='',verdict='',needs=[],limits=[];
