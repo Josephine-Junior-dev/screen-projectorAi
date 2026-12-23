@@ -1,10 +1,28 @@
 # Screen Projector AI — Computational Optics Research
 
-This folder contains Python research experiments. They do not run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
+These Python research experiments do not run inside the static GitHub Pages app or directly on the Galaxy A06 browser.
 
-## Stage 12 — Galaxy A06 display model
+## Stage 13 — Finite-distance optical reconstruction
 
-Samsung publishes the base Galaxy A06 display as a 6.7-inch (171.3 mm full-rectangle diagonal), 720 × 1600 PLS LCD. The geometry script converts these published values into estimated panel width, height, pixel density and pixel pitch.
+A new experiment propagates a calculated phase-only field from a modulator plane to a target plane at a specified distance, then iteratively adjusts phase to approximate the target image.
+
+Run:
+
+```bash
+python finite_distance_reconstruction.py test-pattern.png --distance-m 2 --screen-width-mm 70 --wavelength-nm 550
+```
+
+The default grid is 256 × 256. Results are saved in `reconstruction-results/`:
+- `finite_distance_phase_map.png` — phase map for an ideal phase modulator;
+- `finite_distance_reconstruction.png` — simulated target-plane amplitude;
+- `finite_distance_target.png` — resized target;
+- `reconstruction_report.json` — parameters, error metric and limitations.
+
+This uses angular-spectrum propagation between parallel planes. Both planes use the same computational sample pitch and field of view; **this experiment does not claim image magnification**. The error metric compares normalized amplitudes, not absolute brightness or perceived quality.
+
+**Critical hardware limitation:** the calculation assumes an ideal phase-only spatial light modulator. The Galaxy A06 PLS LCD is an intensity display, not a phase-only modulator. Showing the phase-map PNG on the phone will not apply its optical phase and will not create the simulated image on a wall. A physical phase modulator or another experimentally validated wavefront-control mechanism is needed to test this phase-only design.
+
+## Stage 12 — Galaxy A06 display geometry model
 
 Run:
 
@@ -12,17 +30,9 @@ Run:
 python a06_display_model.py
 ```
 
-It creates `a06-display-model.json`. To use measured active dimensions instead of the geometric estimate:
+This estimates display dimensions and pixel pitch from published diagonal and resolution. Optional measured dimensions can be supplied with `--measured-width-mm` and `--measured-height-mm`. The model leaves brightness, spectrum, angular emission and coherence blank because these have not been measured.
 
-```bash
-python a06_display_model.py --measured-width-mm 70 --measured-height-mm 155
-```
-
-Replace those example measurements with dimensions measured on the actual illuminated screen. The default geometric estimate is not a direct physical measurement; rounded corners and the illuminated aperture can reduce the usable area.
-
-**What is not known:** Samsung's public specification does not provide the panel's calibrated luminance, spectral power distribution, angular emission profile, spatial coherence, or per-pixel optical phase response. The model deliberately leaves those values blank rather than inventing them. The PLS LCD is an intensity display, not a phase-only holographic SLM.
-
-## Stage 11 — AI holographic pattern optimiser
+## Stage 11 — Phase hologram optimiser
 
 Run:
 
@@ -30,11 +40,9 @@ Run:
 python hologram_optimizer.py test-pattern.png --size 512 --iterations 150
 ```
 
-The `hologram-results/` folder contains a phase map, simulated Fourier-plane reconstruction, resized target and JSON report. This Gerchberg–Saxton prototype calculates a phase map for an ideal calibrated phase spatial light modulator (SLM).
+This is a Gerchberg–Saxton Fourier-plane phase-retrieval prototype for an ideal calibrated phase SLM. It is not a calibrated finite-distance projector.
 
-**Critical:** displaying the grayscale phase-map PNG on a normal Samsung screen does not turn brightness pixels into optical phase shifts and will not create the simulated wall image. The basic solver is a Fourier-plane algorithm, not yet a calibrated finite-distance holographic projector.
-
-## Lensless propagation experiment
+## Lensless propagation
 
 Run:
 
@@ -42,18 +50,14 @@ Run:
 python lensless_propagation.py test-pattern.png --distance 2 --screen-width-mm 70 --mode incoherent
 ```
 
-This uses a scaled Fresnel transform and compares idealised coherent propagation with a simplified random-phase incoherent display model. Results are normalized and are not absolute brightness predictions.
+This compares idealised coherent propagation with a simplified random-phase incoherent display model. Results are normalized and are not absolute brightness predictions.
 
-## Physical limits and next measurements
+## What must happen before a wall-video claim
 
-A phone display is an extended, broadband intensity source. Software can calculate patterns but cannot create optical gain, increase panel radiance or independently control optical phase. A lensless or holographic image-forming system may need a physical amplitude/phase modulator or diffractive element.
+1. Measure the actual A06 active display dimensions and pixel/subpixel layout.
+2. Measure panel luminance, RGB spectrum and angular brightness with suitable instruments.
+3. Establish whether the emitted light has useful spatial coherence (or whether an added coherent source/modulator is necessary).
+4. Select a physical wavefront-control mechanism and model its real pixel pitch, phase/amplitude response and calibration.
+5. Test a static target at a known wall distance, then test moving video and measure contrast, image size and brightness.
 
-To progress from estimates to a device-specific model, we need measured:
-1. Actual illuminated screen width and height.
-2. Screen luminance (in nits) at controlled brightness settings.
-3. Spectral output across red, green and blue.
-4. Angular brightness profile.
-5. Pixel aperture and subpixel layout.
-6. Whether any practical optical arrangement can form a measurable image at a wall.
-
-A phone camera can provide qualitative comparisons, but it is not a calibrated radiometer or coherence measurement instrument. Do not claim a working projector until a moving video is physically visible on a wall.
+Software can calculate and optimise patterns, but it cannot create optical gain or make the A06 display independently control optical phase. No physical wall projection has yet been demonstrated. The success criterion remains a moving video physically visible on a wall.
