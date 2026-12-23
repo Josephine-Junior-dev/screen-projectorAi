@@ -90,3 +90,9 @@ This compares idealised coherent propagation with a simplified random-phase inco
 5. Test a static target at a known wall distance, then test moving video and measure contrast, image size and brightness.
 
 Software can calculate and optimise patterns, but it cannot create optical gain or make the A06 display independently control optical phase. No physical wall projection has yet been demonstrated. The success criterion remains a moving video physically visible on a wall.
+
+## Stage 16 — A06 optical feasibility measurement
+
+Open the deployed `stage16.html` page on the Galaxy A06. It displays white, grey, checkerboard, fine-bar, crosshair and moving patterns for a direct screen-to-wall experiment. Record the phone-to-wall distance, brightness setting, optional ambient/wall lux readings, visible pattern dimensions and what is actually recognisable on the wall. Export each run as JSON so measurements can be compared.
+
+Repeat in a dark room at several distances (for example 10 cm, 30 cm and 1 m). A diffuse glow is not an image; a recognisable static pattern is not yet proof of usable moving video. Lux values are manual observations, not calibrated measurements. This test page does not make the phone project and does not establish absolute radiance, contrast or optical efficiency.
