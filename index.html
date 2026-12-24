@@ -941,6 +941,45 @@ $('orRun').onclick=run;$('orLive').onclick=()=>{if(timer)return;run();timer=setI
  <div class="result" id="lfStatus" role="status">Load a video in the Video Library, then compile its current frame.</div>
  <p class="note">Prototype algorithm: estimates a relative depth proxy from local luminance and edge energy, synthesises horizontally displaced views, and interlaces view samples according to the selected display layout. The depth proxy is not a real depth camera measurement. Physical angular separation requires a compatible directional display layer and optical calibration.</p>
 </section>
+
+<section id="ambientLightEngine" class="card">
+ <div class="eyebrow">NEW SYSTEM ARCHITECTURE · AMBIENT LIGHT AS THE IMAGE CARRIER</div>
+ <h2>Ambient-Light Coupled Projection Engine</h2>
+ <p>Designs a projection path that uses collected environmental light as the illumination source. The phone runs the control software; a separate reflective image modulator and projection optics form the image. This is an engineering architecture, not a claim that the stock Galaxy A06 LCD can project.</p>
+ <div class="result" style="border-color:#57e2cb88">
+  <b style="color:var(--mint)">Proposed optical path</b>
+  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0;text-align:center">
+   <div style="padding:10px 4px;background:#243b59;border-radius:9px;font-size:11px">Environment<br><b>Sun / room light</b></div>
+   <div style="padding:10px 4px;background:#243b59;border-radius:9px;font-size:11px">Collector<br><b>Concentrator</b></div>
+   <div style="padding:10px 4px;background:#243b59;border-radius:9px;font-size:11px">Modulator<br><b>Pixel mask</b></div>
+   <div style="padding:10px 4px;background:#243b59;border-radius:9px;font-size:11px">Projection<br><b>Lens group</b></div>
+   <div style="padding:10px 4px;background:#243b59;border-radius:9px;font-size:11px">Wall<br><b>Image</b></div>
+  </div>
+  <p class="note">The key invention direction is a compact ambient-light collection and redistribution path paired with a controllable reflective image-forming layer. The modulator must be a real optical component; the phone supplies control, image data and calibration.</p>
+ </div>
+ <div class="grid">
+  <label class="field">Ambient illuminance at collector (lux)<input id="alCollectorLux" type="number" min="1" max="150000" value="20000"></label>
+  <label class="field">Ambient illuminance on wall (lux)<input id="alWallLux" type="number" min="0" max="150000" value="100"></label>
+  <label class="field">Collector diameter (mm)<input id="alDiameter" type="number" min="5" max="1000" value="150"></label>
+  <label class="field">Total optical efficiency (%)<input id="alEfficiency" type="number" min="0.1" max="90" step="0.1" value="25"></label>
+  <label class="field">Projected image width (m)<input id="alWidth" type="number" min="0.1" max="20" step="0.1" value="1.5"></label>
+  <label class="field">Projected image height (m)<input id="alHeight" type="number" min="0.1" max="20" step="0.1" value="1"></label>
+  <label class="field">Target on/off contrast ratio<input id="alContrast" type="number" min="1.1" max="20" step="0.1" value="3"></label>
+  <label class="field">Wall diffuse reflectance (%)<input id="alReflectance" type="number" min="1" max="100" value="80"></label>
+ </div>
+ <div class="actions">
+  <button class="primary" id="alCalculate">Design ambient-light path</button>
+  <button class="secondary" id="alExport">Export engineering design</button>
+ </div>
+ <div class="metrics" style="margin-top:13px">
+  <div class="metric"><b id="alCollected">—</b><small>Collected lumens (ideal estimate)</small></div>
+  <div class="metric"><b id="alOutputLux">—</b><small>Image illuminance at wall</small></div>
+  <div class="metric"><b id="alContrastResult">—</b><small>Estimated on/off contrast</small></div>
+  <div class="metric"><b id="alApertureNeed">—</b><small>Collector diameter for target</small></div>
+ </div>
+ <div class="result" id="alStatus" role="status">Enter the lighting and optical dimensions, then calculate the first-order energy budget.</div>
+ <div class="full-note">Physics guardrail: this calculator conserves optical energy. It cannot amplify daylight. It assumes the collector captures the stated illuminance uniformly, the efficiency includes collection/modulation/lens losses, and the wall behaves as a diffuse reflector. Real sunlight is directional and variable; glare, heat, eye safety, spectral effects, modulator limits and optical étendue must be engineered separately.</div>
+</section>
 <section id="phoneProjectionAssistant" class="card">
  <div class="eyebrow">SAMSUNG GALAXY · LIVE DISPLAY CONTROLS</div>
  <h2>Phone Projection Assistant</h2>
@@ -1032,4 +1071,42 @@ $('opRun')?.addEventListener('click',()=>{const u=+$('opObject').value,targetV=+
 $('opExport')?.addEventListener('click',()=>{if(!last.length)return;const header='rank,focal_length_1_mm,focal_length_2_mm,separation_mm,image_distance_mm,signed_magnification,score';const lines=[header,...last.map((x,i)=>[i+1,x.f1,x.f2,x.d,x.v.toFixed(4),x.mag.toFixed(5),x.score.toFixed(3)].join(','))];const blob=new Blob([lines.join('\\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='screen-projector-optical-search.csv';a.click();URL.revokeObjectURL(a.href)});
 })();
 </script>
-</body></html>
+
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const ids=['alCollectorLux','alWallLux','alDiameter','alEfficiency','alWidth','alHeight','alContrast','alReflectance'];
+ let design=null;
+ const num=id=>Number($(id).value);
+ const fmt=x=>Number.isFinite(x)?x.toLocaleString(undefined,{maximumFractionDigits:2}):'—';
+ function calculate(){
+  const Ec=num('alCollectorLux'),Ew=num('alWallLux'),D=num('alDiameter'),eta=num('alEfficiency')/100,W=num('alWidth'),H=num('alHeight'),CR=num('alContrast'),rho=num('alReflectance')/100;
+  if(!(Ec>0&&Ew>=0&&D>0&&eta>0&&eta<=.9&&W>0&&H>0&&CR>1&&rho>0&&rho<=1)){
+   $('alStatus').textContent='Check the inputs. Lux, diameter and image dimensions must be positive; efficiency and reflectance must be between 0 and 100%.';
+   return;
+  }
+  const area=Math.PI*(D/2000)**2, imageArea=W*H;
+  const captured=Ec*area;
+  const delivered=captured*eta;
+  const imageLux=delivered/imageArea;
+  const contrast=Ew===0?(imageLux>0?Infinity:1):(Ew+imageLux)/Ew;
+  const requiredLux=(CR-1)*Ew;
+  const requiredCollectorArea=requiredLux*imageArea/(Ec*eta);
+  const requiredDiameter=2*Math.sqrt(Math.max(0,requiredCollectorArea)/Math.PI)*1000;
+  const wallBackgroundLuminance=Ew*rho/Math.PI;
+  const addedWhiteLuminance=imageLux*rho/Math.PI;
+  const verdict=contrast>=CR?'Meets the entered contrast target in this idealised energy budget.':'Does not meet the entered contrast target with this collector size.';
+  $('alCollected').textContent=fmt(delivered)+' lm';
+  $('alOutputLux').textContent=fmt(imageLux)+' lx';
+  $('alContrastResult').textContent=contrast===Infinity?'∞ : 1':fmt(contrast)+':1';
+  $('alApertureNeed').textContent=fmt(requiredDiameter)+' mm';
+  $('alStatus').innerHTML='<b>'+verdict+'</b><br>Collector aperture: '+fmt(area*10000)+' cm². Estimated captured flux before losses: '+fmt(captured)+' lm; after stated total losses: '+fmt(delivered)+' lm. Image area: '+fmt(imageArea)+' m². Estimated diffuse wall background luminance: '+fmt(wallBackgroundLuminance)+' cd/m²; added image white luminance: '+fmt(addedWhiteLuminance)+' cd/m². Required aperture diameter for '+fmt(CR)+':1 at these conditions: '+fmt(requiredDiameter)+' mm.';
+  design={system:'Ambient-Light Coupled Projection Engine',revision:'Architecture design 0.1',createdAt:new Date().toISOString(),inputs:{collectorIlluminanceLux:Ec,wallAmbientIlluminanceLux:Ew,collectorDiameterMm:D,totalOpticalEfficiencyPercent:eta*100,imageWidthM:W,imageHeightM:H,targetContrastRatio:CR,wallDiffuseReflectancePercent:rho*100},calculated:{collectorAreaM2:area,collectedFluxBeforeLossesLm:captured,deliveredFluxAfterLossesLm:delivered,imageIlluminanceLux:imageLux,estimatedOnOffContrastRatio:contrast,requiredCollectorDiameterMm:requiredDiameter,wallBackgroundLuminanceCdM2:wallBackgroundLuminance,addedWhiteLuminanceCdM2:addedWhiteLuminance},architecture:{path:['environmental light source','collector/concentrator','illumination homogeniser and heat rejection','reflective spatial image modulator','projection lens group','target surface'],phoneRole:'Control computer for media decoding, modulator drive, camera-based calibration and adaptive image correction; stock phone LCD is not the projection modulator.',minimumPhysicalSubsystems:['Optical collector with safe solar/heat management','Uniform illumination relay or homogeniser','Reflective spatial light modulator with suitable pixel pitch and contrast','Polarisation management if required by modulator','Projection lens with focus and field correction','Mechanical alignment and thermal enclosure','Phone-to-modulator control electronics'],validationNeeded:['Measure collector irradiance and optical transmission','Measure modulator contrast and thermal stability','Measure image-plane illuminance and MTF','Measure stray light, glare and eye safety','Demonstrate static and moving images on a wall']},limitations:['First-order ideal energy budget only; no optical design or ray tracing is implied.','No daylight energy amplification: output flux cannot exceed collected flux after losses.','Ambient illumination, sun angle, cloud, collector spectrum and wall reflectance vary.','A working image requires a real optical modulator and projection lens; software alone is insufficient.'],status:'Engineering architecture under development; not a demonstrated physical projector.'};
+ }
+ ids.forEach(id=>$(id)?.addEventListener('input',()=>{if(design)calculate()}));
+ $('alCalculate')?.addEventListener('click',calculate);
+ $('alExport')?.addEventListener('click',()=>{if(!design)calculate();if(!design)return;const blob=new Blob([JSON.stringify(design,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ambient-light-coupled-projection-engineering-design.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ calculate();
+})();
+</script>
+\n</body></html>
