@@ -1,28 +1,21 @@
 # Screen Projector AI
 
-An Android-first cinema experience prototype with a camera-based wall assessment tool.
+A clean rebuild focused on one integrated product: an adaptive environmental-light imaging and optical-control workspace.
 
-## Working in the current web app
-- Select and play a video stored on the device.
-- Full-screen playback and picture-in-picture where supported.
-- Player volume control and optional Web Audio bass/dialogue processing (browser support varies).
-- Cinema, Football, Concert and Family viewing guidance.
-- **Wall Scanner prototype:** asks permission to use the rear camera, shows a live camera view and estimates average frame brightness to give basic room-lighting guidance.
-- Installable PWA shell and basic offline caching.
+## What works now
+- Load local images and videos; adjust brightness, contrast and colour.
+- Full-screen media display.
+- Use the device camera (HTTPS permission required) to capture and analyse a frame locally.
+- Estimate scene brightness and pixel variation from the camera frame.
+- Generate preparation guidance from the scan, target surface and room-light selection.
+- Export a JSON engineering/scan report.
+- Installable progressive web app with a basic offline shell.
 
-## Important distinction: wall scanning is not wall projection
-The Wall Scanner only analyses the camera image. It does not measure wall dimensions or distance, and it does not project video onto the wall. A normal smartphone display, camera or LED flash cannot be turned into a focused movie projector by JavaScript or Android code alone. A real wall image requires an optical projection light source and image-forming optics (built-in or external).
-
-## Android-native roadmap
-The next native Android phase should use Kotlin, CameraX, ARCore (including Depth API only on supported devices), AndroidX Media3, and Google Cast SDK where appropriate. ARCore can support surface understanding and placement guidance; it does not create optical projection. Gemini can provide an AI assistant after a secure backend is configured; never put a Gemini API key in browser code.
-
-## Device and privacy notes
-- Camera scanning requires HTTPS, a supported browser, and user permission.
-- Camera frames are analysed locally in the browser; this prototype does not upload camera footage.
-- Brightness is an approximate camera-frame reading affected by auto-exposure and device differences.
-- Casting works only with compatible receivers; Android system Smart View/Cast is still the practical whole-screen route.
-- Protected streaming apps may block mirroring. Use their official TV apps or supported casting.
-- Audio processing affects only videos played in this app and cannot exceed hardware volume limits.
+## Honest capability boundary
+This software does not make a phone LCD project a focused image onto a wall. The proposed physical architecture still needs a light collector, a spatial image modulator and projection optics. Ambient light can be collected and redirected but cannot be amplified by software. Camera pixel values are relative measurements, not calibrated lux. No physical projection performance is claimed.
 
 ## Run
-Open the site over HTTPS. On Android Chrome, use the browser menu and choose Install app / Add to Home screen.
+Open the GitHub Pages site over HTTPS. Camera access requires browser permission. For local development, serve this directory using any static HTTP server.
+
+## Deployment
+The existing GitHub Pages workflow is retained at `.github/workflows/pages.yml`. Legacy Android builds, browser extension, optical simulations and stage pages were removed as part of the clean replacement.
