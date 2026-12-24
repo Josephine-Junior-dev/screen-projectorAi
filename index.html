@@ -13,7 +13,31 @@
 <body>
 <header class="top"><div class="brand">▶ SCREEN<em>PROJECTOR</em> AI</div><div class="ready">● ONE WORKSPACE</div></header>
 <main>
-<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>A single working environment: load your video, optimise its image, configure the optical path, run controlled wall tests, and compare evidence. Research tools support the same workflow instead of separate numbered stages.</p><div class="bar"><a href="#cinema">Video library</a><a href="#walltest">Display & wall test</a><a href="#optics">Optical setup</a><a href="#reconstruction">AI image engine</a><a href="#evidence">My results</a><a href="#researchTools">Research tools</a><a href="https://github.com/Josephine-Junior-dev/screen-projectorAi/tree/main/chrome-extension" target="_blank" rel="noopener">Chrome Optical Lens Extension</a></div></section>
+<section class="intro"><div class="eyebrow">ONE APP · ONE WORKFLOW</div><h1>Your personal<br><span>wall cinema lab.</span></h1><p>A single working environment: load your video, optimise its image, configure the optical path, run controlled wall tests, and compare evidence. Research tools support the same workflow instead of separate numbered stages.</p><div class="bar"><a href="#cinema">Video library</a><a href="#walltest">Display & wall test</a><a href="#optics">Optical setup</a><a href="#reconstruction">AI image engine</a><a href="#evidence">My results</a><a href="#researchTools">Research tools</a><a href="https://github.com/Josephine-Junior-dev/screen-projectorAi/tree/main/chrome-extension" target="_blank" rel="noopener">Chrome Optical Lens Extension</a></div>
+<section class="card" id="unifiedControl" style="border-color:#57e2cb88;background:linear-gradient(135deg,#142b3d,#101a2b)">
+ <div class="head"><h2>Unified Projector Control Centre</h2><span class="tag">ALL TOOLS · ONE WORKSPACE</span></div>
+ <p>Jump directly to any part of the same workflow. Search the tools or choose a work area; nothing is split into numbered stages.</p>
+ <div class="grid"><label class="field">Find a tool<input id="workspaceSearch" type="search" placeholder="Try: lens, camera, video, Fresnel, light field…"></label><label class="field">Work area<select id="workspaceGroup"><option value="all">All work areas</option><option value="media">Media studio</option><option value="optics">Optical design</option><option value="projection">Projection & reconstruction</option><option value="camera">Camera & validation</option><option value="research">Research & engineering</option><option value="results">Results & reports</option></select></label></div>
+ <div id="workspaceLinks" class="actions" aria-live="polite"></div>
+ <div class="metrics"><div class="metric"><b id="workspaceToolCount">—</b><small>Connected tools</small></div><div class="metric"><b>1</b><small>Unified workspace</small></div><div class="metric"><b>Local</b><small>Media stays on device</small></div><div class="metric"><b>Live</b><small>Jump navigation</small></div></div>
+</section>
+<section class="card" id="opticalOptimiser">
+ <div class="head"><h2>AI-assisted Optical Configuration Optimiser</h2><span class="tag">NUMERICAL DESIGN SEARCH</span></div>
+ <p>Searches two-thin-lens combinations using paraxial ray-transfer matrices. It ranks candidate focal lengths and spacing against your requested image distance and magnification. This is a first-order design search, not a trained AI model or a finished lens prescription.</p>
+ <div class="grid">
+  <label class="field">Object distance (mm)<input id="opObject" type="number" min="20" max="5000" value="300"></label>
+  <label class="field">Target image distance after lens 2 (mm)<input id="opImage" type="number" min="50" max="5000" value="1000"></label>
+  <label class="field">Target magnification<input id="opMag" type="number" min="0.1" max="20" step="0.1" value="3"></label>
+  <label class="field">Maximum lens separation (mm)<input id="opSep" type="number" min="0" max="200" value="60"></label>
+  <label class="field">Minimum focal length (mm)<input id="opMinF" type="number" min="10" max="300" value="30"></label>
+  <label class="field">Maximum focal length (mm)<input id="opMaxF" type="number" min="20" max="500" value="180"></label>
+ </div>
+ <div class="actions"><button class="primary" id="opRun">Find best optical configurations</button><button class="secondary" id="opExport" disabled>Export design results CSV</button></div>
+ <div class="result" id="opStatus" aria-live="polite">Set the target and run a numerical search.</div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Rank</th><th>Lens 1</th><th>Lens 2</th><th>Gap</th><th>Image distance</th><th>Magnification</th><th>Score</th></tr></thead><tbody id="opRows"><tr><td colspan="7">No search run yet.</td></tr></tbody></table></div>
+ <p class="note">Assumptions: ideal thin lenses in air, paraxial rays and a single wavelength-independent focal length. Real performance also depends on lens shape, glass, aberrations, coatings, alignment, aperture, illumination and measured transmission. A candidate is not a verified projection system.</p>
+</section>
+</section>
 
 <section class="card" id="cinema"><div class="head"><h2>Video library & playback</h2><span class="tag">VIDEO SOURCE</span></div>
 <div class="player" id="player"><div class="placeholder" id="empty"><b>Choose a video from your phone</b>Your video stays on this device. Select it below to begin.</div><video id="video" playsinline controls></video></div>
@@ -990,6 +1014,22 @@ $('lfCompile')?.addEventListener('click',compile);
 $('lfDownload')?.addEventListener('click',()=>interlaced&&download(interlaced,'adaptive-light-field-interlaced.png'));
 $('lfQuilt')?.addEventListener('click',()=>quilt&&download(quilt,'adaptive-light-field-view-quilt.png'));
 $('lfSpec')?.addEventListener('click',()=>{if(!lastSpec)return;const b=new Blob([JSON.stringify(lastSpec,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='adaptive-light-field-engineering-spec.json';a.click();URL.revokeObjectURL(a.href);});
+})();
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);const cards=[...document.querySelectorAll('main section.card[id]')];
+const groupFor=(el)=>{const id=(el.id+' '+(el.querySelector('h2')?.textContent||'')).toLowerCase();if(/cinema|video|media|projectionassistant/.test(id))return'media';if(/optical|lens|optics|workbench|hardwarecalibration/.test(id))return'optics';if(/reconstruction|lightfield|encoder|projection|diffraction/.test(id))return'projection';if(/camera|surface|feedback|wallphoto|repeatability|spatial|shape/.test(id))return'camera';if(/evidence|experiment|research|architecture|calibration|stage/.test(id))return'research';if(/results|history|report/.test(id))return'results';return'research'};
+const labels={media:'Media studio',optics:'Optical design',projection:'Projection & reconstruction',camera:'Camera & validation',research:'Research & engineering',results:'Results & reports'};
+const links=$('workspaceLinks'),search=$('workspaceSearch'),group=$('workspaceGroup');
+function render(){if(!links)return;const q=(search?.value||'').trim().toLowerCase(),g=group?.value||'all';const items=cards.map(el=>({el,id:el.id,title:el.querySelector('h2')?.textContent?.trim()||el.id,group:groupFor(el)})).filter(x=>(g==='all'||x.group===g)&&(!q||(x.title+' '+x.id).toLowerCase().includes(q)));links.replaceChildren();items.forEach(x=>{const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent=x.title;b.addEventListener('click',()=>x.el.scrollIntoView({behavior:'smooth',block:'start'}));links.append(b)});$('workspaceToolCount').textContent=cards.length;if(!items.length)links.textContent='No matching tools. Try another search.';}
+search?.addEventListener('input',render);group?.addEventListener('change',render);render();
+let last=[];
+function matMul(a,b){return[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]]}
+function trans(d){return[1,d,0,1]}function lens(f){return[1,0,-1/f,1]}
+$('opRun')?.addEventListener('click',()=>{const u=+$('opObject').value,targetV=+$('opImage').value,targetM=+$('opMag').value,maxD=+$('opSep').value,minF=+$('opMinF').value,maxF=+$('opMaxF').value;const status=$('opStatus'),rows=$('opRows');if(!(u>0&&targetV>0&&targetM>0&&maxD>=0&&minF>0&&maxF>minF)){status.textContent='Please enter valid positive distances, magnification and focal-length limits.';return}const candidates=[];for(let f1=minF;f1<=maxF;f1+=5){for(let f2=minF;f2<=maxF;f2+=5){for(let d=0;d<=maxD;d+=5){const m0=matMul(lens(f2),matMul(trans(d),matMul(lens(f1),trans(u))));const [A,B]=m0;if(Math.abs(A)<1e-7)continue;const v=-B/A;if(!(v>0&&Number.isFinite(v)))continue;const M=A;const distanceError=Math.abs(v-targetV)/targetV,magError=Math.abs(Math.abs(M)-targetM)/targetM;const score=100/(1+4*distanceError+3*magError);candidates.push({f1,f2,d,v,mag:M,score});}}}candidates.sort((a,b)=>b.score-a.score);last=candidates.slice(0,10);rows.replaceChildren();last.forEach((x,i)=>{const tr=document.createElement('tr');[i+1,x.f1+' mm',x.f2+' mm',x.d+' mm',x.v.toFixed(1)+' mm',x.mag.toFixed(3),x.score.toFixed(1)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});rows.append(tr)});status.textContent=last.length?'Searched '+candidates.length.toLocaleString()+' valid lens combinations. Best candidate score: '+last[0].score.toFixed(1)+'/100. Lower score means a larger mismatch to your target.':'No real-image solutions found in this search range. Expand the focal-length or spacing limits.';$('opExport').disabled=!last.length;});
+$('opExport')?.addEventListener('click',()=>{if(!last.length)return;const header='rank,focal_length_1_mm,focal_length_2_mm,separation_mm,image_distance_mm,signed_magnification,score';const lines=[header,...last.map((x,i)=>[i+1,x.f1,x.f2,x.d,x.v.toFixed(4),x.mag.toFixed(5),x.score.toFixed(3)].join(','))];const blob=new Blob([lines.join('\\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='screen-projector-optical-search.csv';a.click();URL.revokeObjectURL(a.href)});
 })();
 </script>
 </body></html>
