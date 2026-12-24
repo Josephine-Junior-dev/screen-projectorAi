@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Screen Projector AI — Optical Lens Lab",
+  "version": "1.0.0",
+  "description": "Offline optical lens calculator, image preparation and Fresnel zone-pattern designer.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Open Optical Lens Lab",
+    "default_popup": "popup.html"
+  },
+  "icons": {}
+}
