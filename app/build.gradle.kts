@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.screenprojectorai"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.screenprojectorai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildFeatures { buildConfig = true }
@@ -32,5 +32,6 @@ dependencies {
     implementation("androidx.media3:media3-cast:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.ar:core:1.47.0")
 }
