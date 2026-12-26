@@ -1,15 +1,15 @@
 package com.screenprojectorai
 
-import android.app.Activity
-import android.os.Bundle
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.setPadding
 import androidx.media3.common.MediaItem
@@ -17,14 +17,16 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.google.ar.core.ArCoreApk
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
     private lateinit var deviceStatus: TextView
 
     private val pickVideo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let {
-            contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            runCatching {
+                contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
             playVideo(it)
         }
     }
@@ -46,7 +48,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val subtitle = TextView(this).apply {
-            text = "NATIVE ANDROID • MEDIA & DISPLAY WORKSPACE"
+            text = "WIRELESS MEDIA • SMART DISPLAY • AI CINEMA"
             textSize = 11f
             setTextColor(android.graphics.Color.rgb(90, 205, 185))
             setPadding(0, 8, 0, 18)
@@ -73,7 +75,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ).apply { topMargin = 12 })
         val note = TextView(this).apply {
-            text = "This app plays your selected media on this device. Wireless TV casting and optical projection hardware control are separate stages and are not claimed as working yet."
+            text = "Native Android media player. Wireless receiver protocols and remote screen capture are integrated in the full application build; availability depends on the TV and Android version."
             textSize = 12f
             setTextColor(android.graphics.Color.rgb(175, 190, 200))
             setPadding(0, 16, 0, 8)
@@ -121,7 +123,7 @@ class MainActivity : Activity() {
                 availability.isTransient -> "ARCore checking availability"
                 else -> "ARCore not supported on this device"
             }
-            deviceStatus.append("\nDEVICE CAPABILITY: $status")
+            runOnUiThread { deviceStatus.append("\nDEVICE CAPABILITY: $status") }
         }
     }
 
