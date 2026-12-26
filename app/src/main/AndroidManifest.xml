@@ -9,7 +9,7 @@
         android:allowBackup="true"
         android:label="Screen Projector AI"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false">\n        <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="androidx.media3.cast.DefaultCastOptionsProvider" />\n        <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" android:exported="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
