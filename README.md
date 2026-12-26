@@ -1,21 +1,37 @@
 # Screen Projector AI
 
-A clean rebuild focused on one integrated product: an adaptive environmental-light imaging and optical-control workspace.
+Screen Projector AI is being developed as a native Android application, with the existing web workspace retained as a companion prototype.
 
-## What works now
-- Load local images and videos; adjust brightness, contrast and colour.
-- Full-screen media display.
-- Use the device camera (HTTPS permission required) to capture and analyse a frame locally.
-- Estimate scene brightness and pixel variation from the camera frame.
-- Generate preparation guidance from the scan, target surface and room-light selection.
-- Export a JSON engineering/scan report.
-- Installable progressive web app with a basic offline shell.
+## Native Android app
+
+Source code is in `app/`.
+
+Current first milestone:
+- Native Android application structure (Kotlin).
+- Local video selection using Android's document picker.
+- Native video playback using AndroidX Media3 / ExoPlayer.
+- Detection of connected external displays through Android DisplayManager.
+- ARCore device-availability check.
+- Automated GitHub Actions debug-APK build.
+
+## Build
+
+The Android APK is built by `.github/workflows/android-apk.yml`.
+
+After a successful GitHub Actions run, download the artifact named `screen-projector-ai-debug-apk`. The debug APK is for testing, not Play Store release.
+
+## Roadmap
+
+1. Verify APK build and install on a physical Android phone.
+2. Implement and test wireless receiver discovery and media casting.
+3. Add supported screen-capture/projection workflows where Android and receiver hardware permit.
+4. Add ARCore-based room measurement and calibration on supported devices.
+5. Add the AI cinema guidance layer.
 
 ## Honest capability boundary
-This software does not make a phone LCD project a focused image onto a wall. The proposed physical architecture still needs a light collector, a spatial image modulator and projection optics. Ambient light can be collected and redirected but cannot be amplified by software. Camera pixel values are relative measurements, not calibrated lux. No physical projection performance is claimed.
 
-## Run
-Open the GitHub Pages site over HTTPS. Camera access requires browser permission. For local development, serve this directory using any static HTTP server.
+The current native milestone plays selected videos on the phone and detects connected external displays. It does not yet provide completed wireless TV casting, phone-to-phone receiver functionality, or physical optical projection. A phone LCD cannot project a focused image onto a wall through software alone; optical projection requires compatible physical hardware. ARCore availability varies by device.
 
-## Deployment
-The existing GitHub Pages workflow is retained at `.github/workflows/pages.yml`. Legacy Android builds, browser extension, optical simulations and stage pages were removed as part of the clean replacement.
+## Existing web workspace
+
+The GitHub Pages workflow and browser-based optical/media preparation workspace remain in the repository. The web workspace is not a substitute for the native Android APK.
